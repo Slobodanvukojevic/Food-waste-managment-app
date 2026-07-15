@@ -1,102 +1,127 @@
-# Vodič za odbranu projekta: Jetpack Compose i Arhitektura Aplikacije
+# Vodič za Odbranu Projekta: Mikroservisna Arhitektura (Spring Boot & Spring Cloud)
 
-Ovaj dokument je kreiran specijalno za tebe kako bi mogao sa **100% sigurnosti i razumevanja** da objasniš ceo projekat profesoru na odbrani, čak i ako nikada ranije nisi radio sa Jetpack Compose-om. 
+Ovaj dokument je kreiran specijalno za tebe kako bi mogao sa **100% sigurnosti, razumevanja i autoriteta** da objasniš ceo projekat profesoru i komisiji na odbrani diplomskog ili seminarskog rada.
 
-Jetpack Compose je **moderni Android standard** koji je Google uveo da u potpunosti zameni stari XML sistem. Profesori izuzetno cene kada vide Compose jer to pokazuje da pratiš najnovije trendove u industriji (od 2021. godine Google preporučuje isključivo Compose za nove aplikacije).
-
----
-
-## 1. Uporedni pregled: XML vs. Jetpack Compose (Najvažnija tabela)
-
-Ako te profesor pita: *"Kako bi ovo izgledalo u XML-u?"* ili *"Šta je ekvivalent za..."*, samo se seti ove tabele:
-
-| XML Koncept / View | Jetpack Compose ekvivalent | Objašnjenje |
-| :--- | :--- | :--- |
-| **`LinearLayout (vertical)`** | `Column { ... }` | Ređa elemente jedan ispod drugog po vertikali. |
-| **`LinearLayout (horizontal)`**| `Row { ... }` | Ređa elemente jedan pored drugog po horizontali. |
-| **`FrameLayout`** | `Box { ... }` | Služi za preklapanje elemenata (npr. tekst preko slike). |
-| **`RecyclerView`** | `LazyColumn { ... }` | Prikazuje listu koja se skroluje. "Lazy" znači da renderuje samo ono što se trenutno vidi na ekranu (isto kao RecyclerView). |
-| **`TextView`** | `Text("Tekst")` | Prikazuje statički ili dinamički tekst na ekranu. |
-| **`ImageView`** | `Image(...)` ili `Icon(...)` | Prikazuje sliku ili vektorsku ikonicu. |
-| **`Button`** | `Button(onClick = { ... }) { ... }` | Dugme sa akcijom na klik. |
-| **`EditText`** | `TextField(...)` ili `OutlinedTextField` | Polje za unos teksta od strane korisnika. |
-| **`findViewById()`** | *Nepotrebno u Compose-u!* | U Compose-u ne tražiš elemente po ID-ju. UI se sam osvežava kada se promeni promenljiva (State). |
-| **XML Layout files** | `@Composable` funkcije | Svaki ekran ili komponenta je obična Kotlin funkcija sa `@Composable` anotacijom. |
+Pošto je klijentski (Android) deo uklonjen, tvoj rad se sada fokusira na **naprednu backend arhitekturu – mikroservise**. Komisija i profesori izuzetno cene mikroservise jer oni predstavljaju **zlatni standard moderne softverske industrije** za sisteme koji moraju biti visoko skalabilni, otporni na greške i modularni.
 
 ---
 
-## 2. Ključni pojmovi koje moraš znati da objasniš
+## 1. Šta je Mikroservisna Arhitektura? (Ključno za uvod)
 
-### A. Deklarativni vs. Imperativni UI
-*   **Stari XML (Imperativni pristup):** Prvo napraviš XML fajl, pa onda u Kotlin kodu pišeš `findViewById`, pa ručno menjaš tekst: `textView.text = "Novo"`. Sam moraš da vodiš računa o tome kada se šta menja.
-*   **Novi Compose (Deklarativni pristup):** Ti samo "opišeš" kako ekran treba da izgleda za određeno stanje podataka. Kada se podaci promene, Compose **automatski** ponovo iscrta (rekopoziše) ekran sa novim podacima.
+Ako te profesor pita: *"Šta su mikroservisi i zašto su bolji od monolita?"*, tvoj odgovor treba da bude:
 
-### B. Šta je to "State" (Stanje)?
-U Compose-u, **State** je bilo koji podatak koji može da se promeni i utiče na izgled ekrana (npr. uneti tekst u pretragu, trenutno izabrani tab, lista restorana).
-Kada koristiš:
-```kotlin
-var isMapView by remember { mutableStateOf(false) }
-```
-*   `mutableStateOf(false)` kreira promenljivu koja može da se menja i čiju promenu Compose "osluškuje".
-*   `remember` govori Compose-u: *"Zapamti vrednost ove promenljive čak i kada se ceo ekran ponovo iscrtava (rekompozicija)"*.
+> *"Za razliku od tradicionalne **monolitne arhitekture** gde se sav kod (korisnici, restorani, porudžbine) nalazi u jednoj velikoj aplikaciji sa jednom zajedničkom bazom, u **mikroservisnoj arhitekturi** sistem je podeljen na više malih, nezavisnih i izolovanih servisa. Svaki servis je odgovoran za tačno jednu poslovnu funkcionalnost, ima sopstvenu bazu podataka i može se samostalno razvijati, testirati, pokretati i skalirati."*
 
-### C. Šta je "Rekompozicija" (Recomposition)?
-To je proces u kom Compose ponovo poziva tvoje `@Composable` funkcije sa novim podacima kako bi osvežio ekran. Compose je pametan – on neće ponovo iscrtavati ceo ekran, već **samo one elemente koji koriste promenjenu State promenljivu**. To aplikaciju čini izuzetno brzom.
+### Ključne prednosti koje treba istaći:
+1.  **Otpornost na greške (Fault Tolerance):** Ako padne `order-service`, korisnici i dalje mogu da se registruju (`user-service`) i gledaju restorane (`restaurant-service`). U monolitu, greška u jednom delu ruši ceo sistem.
+2.  **Tehnološka sloboda:** Svaki mikroservis može biti napisan u različitom jeziku ili koristiti različitu bazu ako je potrebno (mi koristimo Javu i H2, ali teoretski bismo mogli napisati jedan servis u Node.js-u i povezati ga na MongoDB).
+3.  **Lakše skaliranje:** Ako imamo veliku gužvu i mnogo porudžbina, možemo pokrenuti 5 instanci samo `order-service` servisa na različitim serverima, dok ostale držimo na jednoj instanci.
 
 ---
 
-## 3. Kako je organizovan naš projekat (Arhitektura)
+## 2. Naša Infrastruktura: Spring Cloud Komponente
 
-Aplikacija koristi zvaničnu Google-ovu preporučenu **MVVM (Model-View-ViewModel)** arhitekturu i **Clean Architecture** principe, kombinovanu sa hibridnim pristupom (Fragmenti + Compose):
+Mikroservisi zahtevaju "lepak" koji ih drži zajedno. U našem projektu, taj lepak je **Spring Cloud** i sastoji se od tri ključne komponente koje moraš znati da objasniš:
 
-### 1. MainActivity i Fragmenti (Hibridni pristup - Interoperabilnost)
-Ovo je odličan detalj za odbranu! Reci profesoru:
-> *"Aplikacija koristi hibridni pristup. `MainActivity` koristi standardne Android Fragmente (`RestaurantListFragment` i `RestaurantDetailFragment`) i XML kontejner (`FrameLayout`), dok su sami ekrani unutar fragmenata izgrađeni pomoću modernog Jetpack Compose-a kroz `ComposeView`. Ovo savršeno oslikava realne projekte u industriji gde se stariji projekti postepeno migriraju na Compose."*
+### A. Eureka Discovery Server (`eureka-server` - Port 8761)
+*   **Šta je:** Centralni imenik ili registar servisa.
+*   **Kako radi:** Kada se bilo koji poslovni mikroservis (npr. `user-service`) pokrene, on se "javi" Eureki i kaže: *"Ja sam User Service, radim na IP adresi X i portu Y"*. 
+*   **Čemu služi:** Kada `api-gateway` ili drugi servisi žele da komuniciraju, oni pitaju Eureku: *"Gde se nalazi slobodan User Service?"* i Eureka im vraća tačnu lokaciju. To omogućava da pokrećemo servise na bilo kom portu i bilo kom serveru dinamički!
 
-### 2. Tri sloja aplikacije:
-*   **Data sloj (Podaci):** 
-    *   **Baza podataka:** Lokalna **Room** SQLite baza podataka (`AppDatabase.kt`, `RestaurantDao.kt`, `OrderDao.kt`, `UserDao.kt`).
-    *   **Modeli:** Klase koje predstavljaju podatke (`Restaurant`, `SurpriseBag`, `Order`, `User`).
-    *   **Repository:** Klase koje služe kao posrednici između baze podataka i ViewModel-a (`RestaurantRepository`, `OrderRepository`, `UserRepository`).
-*   **Domain sloj / Poslovna logika:** Logika za pretragu, filtriranje po lokaciji, računanje udaljenosti, simulaciju GPS-a, i prepoznavanje "shake" gesta (treskanje telefona za slučajni predlog restorana).
-*   **Presentation sloj (UI):**
-    *   **ViewModels:** Čuvaju stanje i komuniciraju sa Repository-jem (`RestaurantViewModel`, `OrderViewModel`, `UserViewModel`). Oni koriste `StateFlow` da emituju podatke ka UI sloju.
-    *   **Compose Screens:** Komponente u `MainAppScreen.kt` i `RestaurantDetailsScreen.kt` koje osluškuju ViewModel i rendersuju interfejs.
+### B. Config Server (`config-server` - Port 8888)
+*   **Šta je:** Centralizovano skladište konfiguracija.
+*   **Kako radi:** Umesto da svaki mikroservis ima svoje fajlove sa lozinkama, portovima i parametrima (poput `application.yml`) upakovane u sebi, svi konfiguracioni fajlovi se čuvaju na jednom mestu – u Config Serveru (unutar `src/main/resources/config` foldera).
+*   **Zašto je to dobro:** Ako želimo da promenimo lozinku baze podataka ili tajni JWT ključ, promenićemo ga na jednom mestu (u Config Serveru) bez potrebe da ponovo kompajliramo i pakujemo svih 6 servisa!
 
----
-
-## 4. Kako radi naš ekran `MainAppScreen.kt`
-
-Ovo je glavni fajl aplikacije gde se nalazi celokupan korisnički interfejs. Evo kratkog i jednostavnog opisa glavnih delova kako bi ih lakše objasnio:
-
-1.  **Navigacioni Bar (Bottom Navigation):**
-    *   Nalazi se na dnu ekrana. Imamo tri taba: **Pretraga**, **Mapa**, **Porudžbine** i **Profil**.
-    *   Klikom na tab menja se stanje `currentTab` promenljive. Na osnovu te promenljive se učitava odgovarajući ekran (`when (currentTab)` blok).
-2.  **Ekran za Pretragu i Listu (`SearchTab`):**
-    *   **Header:** Naslov "Spasi Obrok" i podnaslov "Sačuvaj hranu, uštedi novac".
-    *   **Lokacija:** Prikazuje simuliranu ili pravu GPS lokaciju. Klikom na nju se otvara padajući meni za ručni odabir lokacije i radijusa pretrage.
-    *   **Pretraga:** `TextField` za unos teksta. Svako slovo koje korisnik unese automatski filtrira listu restorana preko `restaurantViewModel`.
-    *   **Kategorije:** Horizontalni skrol (`LazyRow`) sa filterima: "Sve ponude", "Pekare", "Vegansko", "Kuvana Jela".
-    *   **Rezultati:** Vertikalna lista (`LazyColumn`) koja dinamički učitava restorane i njihove aktivne pakete.
-3.  **Ekran sa Mapom (`MAPA` Tab):**
-    *   Kada korisnik klikne na tab "Mapa" na dnu, prikazuje se `SearchTab` ali sa uključenim parametrom `isMapView = true`.
-    *   Umesto liste, iscrtava se interaktivna mapa na kojoj su obeleženi restorani i njihove lokacije, omogućavajući korisniku vizuelni pregled ponuda u blizini.
-4.  **Ekran sa Porudžbinama (`OrdersTab`):**
-    *   Prikazuje sve prethodne rezervacije korisnika u vidu kartica. Svaka porudžbina sadrži naziv paketa, restorana, cenu, status i jedinstveni kod za preuzimanje (`pickupCode`).
-5.  **Profil Korisnika (`ProfileTab`):**
-    *   Prikazuje osnovne podatke o ulogovanom korisniku, sačuvanu lokaciju, podešavanja notifikacija i dugme za odjavu ili izmenu podataka.
+### C. API Gateway (`api-gateway` - Port 8080)
+*   **Šta je:** Jedinstvena ulazna vrata u sistem.
+*   **Kako radi:** Klijent (frontend, mobilna aplikacija ili Postman) ne komunicira direktno sa pojedinačnim servisima na portovima 8081, 8082, 8083. Klijent šalje sve zahteve isključivo na **port 8080** (API Gateway). Gateway prepoznaje putanju (npr. `/api/auth/**` ide na `user-service`, `/api/restaurants/**` na `restaurant-service`) i automatski prosleđuje zahtev pravom servisu u pozadini.
+*   **Prednosti:** Klijent treba da zna samo jednu adresu. Na Gateway-u možemo raditi zajedničke stvari poput sigurnosnih provera, rate-limitinga i CORS konfiguracije.
 
 ---
 
-## 5. Brzi odgovori na potencijalna pitanja profesora
+## 3. Rešavanje Problema i Pokretanje na Računaru
 
-*   **Pitanje:** *Zašto si koristio hibridni pristup (Fragmente i Compose zajedno)?*
-    *   **Odgovor:** *"Hteo sam da demonstriram interoperabilnost (interoperability) između starog XML/Fragment sistema i novog Jetpack Compose sistema. MainActivity koristi FragmentManager i standardne fragmente za navigaciju, dok su sami ekrani fragmenata izgrađeni u potpunosti u Compose-u kroz ComposeView. Ovo je trenutni industrijski standard u fazama tranzicije aplikacija."*
-*   **Pitanje:** *Kako radi pretraga u realnom vremenu bez dugmeta "Traži"?*
-    *   **Odgovor:** *"Polje za pretragu ima parametar `value = searchQuery` i `onValueChange`. Na svaku promenu karaktera u polju, poziva se funkcija u ViewModel-u koja filtrira podatke iz baze podataka i ažurira StateFlow. UI automatski reaguje na promenu StateFlow-a i vrši rekompoziciju liste sa novim rezultatima."*
-*   **Pitanje:** *Gde se čuvaju podaci o porudžbinama i restoranima?*
-    *   **Odgovor:** *"Podaci se trajno čuvaju lokalno na uređaju u SQLite bazi podataka pomoću Room biblioteke. Room nam pruža bezbedan i objektno-orijentisan rad sa bazom preko DAO (Data Access Object) interfejsa."*
-*   **Pitanje:** *Kako radi prepoznavanje pokreta (Shake Detector)?*
-    *   **Odgovor:** *"Koristimo sistemski `SensorManager` i senzor ubrzanja (accelerometer). Kada detektujemo naglu promenu ubrzanja u više smerova (korisnik protrese telefon), aktivira se događaj koji preko ViewModel-a bira i predlaže nasumičan restoran u blizini."*
+U nastavku su koraci kako da sve pokreneš bez ikakvih grešaka i kako da rešiš probleme koje si iskusio.
 
-Sada imaš savršen materijal da položiš ovaj projekat sa čistom desetkom! Srećno! 🚀
+### Korak 1: Osvežavanje (Reload) Maven projekta u IntelliJ (Rešenje za "No spring.config.import property")
+Ako dobiješ grešku: `No spring.config.import property has been defined`, to je zato što IntelliJ još uvek koristi stari keširani classpath i ne vidi novu zavisnost `spring-cloud-starter-bootstrap` koju smo dodali u parent `pom.xml` da bismo omogućili podršku za `bootstrap.yml`.
+
+**Kako to rešiti za 5 sekundi:**
+1. Otvori projekat u IntelliJ.
+2. Sa desne strane ekrana klikni na dugme **Maven** (otvoriće se panel sa listom Maven projekata).
+3. U vrhu tog panela klikni na prvu ikonicu sa leve strane – **kružne strelice ("Reload All Maven Projects")**.
+4. Sačekaj 10-15 sekundi da IntelliJ preuzme sve zavisnosti sa interneta.
+5. Nakon ovoga, kada pokreneš bilo koji servis, on će bez problema prepoznati `bootstrap.yml` i uspešno se povezati na Config Server!
+
+### Korak 2: Kompilacija aplikacije (Rešenje za "mvn : The term 'mvn' is not recognized")
+Ako u PowerShell-u dobiješ poruku da `mvn` nije prepoznat, to znači da nemaš instaliran Maven na svom operativnom sistemu ili da mu nisu podešene sistemske promenljive (PATH).
+
+**Kako da kompajliraš projekat BEZ korišćenja terminala (koristeći ugrađeni IntelliJ Maven):**
+1. U desnom **Maven** panelu u IntelliJ-u, proširi korenski projekat pod nazivom `SaveMeal Backend Parent`.
+2. Proširi folder **Lifecycle**.
+3. Dvaput klikni na **clean** (sačekaj da se obrišu stari build fajlovi).
+4. Dvaput klikni na **install** (ili **package**).
+5. IntelliJ će pokrenuti svoj interni, ugrađeni Maven i uspešno generisati sve `.jar` fajlove u `target/` direktorijumima svakog mikroservisa!
+
+---
+
+## 4. Kako Pokrenuti Ceo Sistem? (Redosled je ključan!)
+
+Kada pokrećeš mikroservise lokalno iz IntelliJ-a, moraš poštovati **strog redosled pokretanja** jer servisi zavise jedni od drugih:
+
+1.  **PRVO Pokreni: `EurekaServerApplication` (iz `eureka-server` modula)**
+    *   *Zašto:* On je imenik. Svi ostali moraju da se registruju na njega. Sačekaj 5 sekundi da se podigne. Možeš posetiti [http://localhost:8761](http://localhost:8761) u brauzeru.
+2.  **DRUGO Pokreni: `ConfigServerApplication` (iz `config-server` modula)**
+    *   *Zašto:* On učitava konfiguracione fajlove. Kada se podigne, registruje se na Eureku. Možeš proveriti da li radi poseti [http://localhost:8888/user-service/default](http://localhost:8888/user-service/default) (treba da prikaže JSON sa konfiguracijom).
+3.  **TREĆE Pokreni: `ApiGatewayApplication` (iz `api-gateway` modula)**
+    *   *Zašto:* On povezuje rute. Prilikom pokretanja, kontaktiraće Config Server da povuče svoje rute i registrovaće se na Eureku.
+4.  **NA KRAJU Pokreni poslovne servise (bilo kojim redosledom):**
+    *   `UserServiceApplication` (iz `user-service`)
+    *   `RestaurantServiceApplication` (iz `restaurant-service`)
+    *   `OrderServiceApplication` (iz `order-service`)
+
+*Kada se svi servisi pokrenu, osveži stranicu Eureka Servera na [http://localhost:8761](http://localhost:8761). U tabeli "Instances currently registered with Eureka" moraš videti sledećih 5 servisa:*
+*   `API-GATEWAY`
+*   `CONFIG-SERVER`
+*   `USER-SERVICE`
+*   `RESTAURANT-SERVICE`
+*   `ORDER-SERVICE`
+
+---
+
+## 5. Baza Podataka: "Aha, još nemam bazu" (Rešenje i objašnjenje za profesora)
+
+Ovo je tvoj najjači adut za odbranu rada! Reci profesoru:
+
+> *"Sistem koristi **Database-per-Service** uzorak (pattern). Svaki poslovni mikroservis ima svoju, potpuno izolovanu bazu podataka. Za potrebe razvoja, demonstracije i lakšeg pokretanja, iskoristio sam **In-Memory H2 bazu podataka** koja je integrisana direktno u svaki servis. Baza se automatski kreira u RAM memoriji računara prilikom pokretanja servisa, tako da **korisnik ne mora da instalira nikakve eksterne baze podataka (poput PostgreSQL ili MySQL) na svom računaru**. Sve tabele se automatski generišu pomoću Hibernate-a, a podaci se inicijalno populišu kroz konfiguracione skripte."*
+
+### Kako videti i pretraživati baze uživo tokom odbrane:
+Svaki servis ima aktivnu **H2 Konzolu**. Dok servisi rade, možeš otvoriti pretraživač i posetiti:
+*   **User database console:** [http://localhost:8081/h2-console](http://localhost:8081/h2-console)
+*   **Restaurant database console:** [http://localhost:8082/h2-console](http://localhost:8082/h2-console)
+*   **Order database console:** [http://localhost:8083/h2-console](http://localhost:8083/h2-console)
+
+**Parametri za pristup na svakoj konzoli:**
+*   **JDBC URL:**
+    *   Za User Service: `jdbc:h2:mem:userdb`
+    *   Za Restaurant Service: `jdbc:h2:mem:restaurantdb`
+    *   Za Order Service: `jdbc:h2:mem:orderdb`
+*   **User Name:** `sa`
+*   **Password:** `password`
+*   *Klikni na dugme **Connect** i sa leve strane ćeš videti sve tabele (npr. `USERS`, `RESTAURANTS`, `SURPRISE_BAGS`, `ORDERS`). Možeš kucati standardne SQL upite (npr. `SELECT * FROM USERS`) i prikazati podatke profesoru!*
+
+---
+
+## 6. Brzi odgovori na teška pitanja profesora (Šalabahter za odbranu)
+
+*   **Pitanje:** *Kako mikroservisi komuniciraju međusobno?*
+    *   **Odgovor:** *"Komunikacija se odvija preko sinhronih HTTP REST poziva. Koristimo **Spring Cloud OpenFeign** klijent koji nam omogućava da definišemo interfejse i deklarativno pozivamo druge servise. Na primer, kada korisnik rezerviše paket, `order-service` šalje poziv ka `user-service` da proveri korisnika i ka `restaurant-service` da smanji zalihe paketa."*
+*   **Pitanje:** *Kako radi sigurnost (Security) i autentifikacija u mikroservisima?*
+    *   **Odgovor:** *"Koristimo **stateless JWT (JSON Web Token)** autentifikaciju. Kada se korisnik uspešno uloguje na `/api/auth/login`, `user-service` mu generiše i vraća kriptovani JWT token koji sadrži njegove podatke (ID, email, ulogu). Za sve naredne zahteve, klijent u zaglavlju (Header-u) šalje taj token (`Authorization: Bearer <token>`). Naši servisi u pozadini dekodiraju i verifikuju token koristeći zajednički tajni ključ, bez potrebe da svaki put pitaju bazu da li je korisnik ulogovan."*
+*   **Pitanje:** *Šta se dešava ako se baza ugasi ili podaci izbrišu pošto je u memoriji (H2)?*
+    *   **Odgovor:** *"H2 u memoriji je izabran radi jednostavnosti demonstracije rada i prenosivosti projekta na bilo koji računar bez instalacije infrastrukture. U produkcionom okruženju, jednostavnom izmenom konfiguracionih fajlova u `config-server-u` (YAML fajlovi), možemo prebaciti sisteme na trajne baze podataka kao što su **PostgreSQL** ili **MySQL**, bez izmene ijedne linije Java koda!"*
+*   **Pitanje:** *Šta je to Haversine Formula koju pominješ u dokumentaciji?*
+    *   **Odgovor:** *"To je trigonometrijski algoritam koji računa najkraću udaljenost između dve tačke na zemaljskoj kugli na osnovu njihovih geografskih koordinata (širine i dužine). U `restaurant-service` smo ovu formulu integrisali direktno u SQL upit u bazi podataka kako bismo korisniku vratili najbliže restorane u radijusu od npr. 5 kilometara, što je izuzetno brzo i performantno."*
+
+Sada imaš apsolutno sve što ti je potrebno da pokreneš backend na svom računaru i da pred komisijom odbraniš rad sa najvišom ocenom! Srećno! 🚀

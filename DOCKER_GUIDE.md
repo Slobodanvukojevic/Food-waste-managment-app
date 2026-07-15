@@ -9,7 +9,7 @@ Ovaj vodič sadrži korak-po-korak uputstvo za uspešno pokretanje celog sistema
 Za potrebe odbrane, ceo sistem (svih 6 nezavisnih servisa) možete pokrenuti u pozadini pomoću jedne komande.
 
 ### Korak 1: Kompilacija aplikacije (generisanje .jar fajlova)
-U korenskom `/backend` direktorijumu pokrenite Maven kompilaciju kako bi se napravili izvršni fajlovi za sve mikroservise:
+U korenskom (root) direktorijumu projekta pokrenite Maven kompilaciju kako bi se napravili izvršni fajlovi za sve mikroservise:
 ```bash
 mvn clean package -DskipTests
 ```

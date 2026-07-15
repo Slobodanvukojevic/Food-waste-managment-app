@@ -1,217 +1,145 @@
-# Tehnička Dokumentacija Projekta: **Spasi Obrok** (Save a Meal)
+# Tehnička Dokumentacija Projekta: **Spasi Obrok** (SaveMeal Microservices Backend)
 
-Dobrodošli u zvaničnu tehničku dokumentaciju aplikacije **Spasi Obrok**. Ova aplikacija je razvijena u cilju smanjenja bacanja hrane i očuvanja životne sredine, omogućavajući restoranima, pekarama i marketima da prodaju višak sveže hrane po znatno nižim cenama u vidu "Paketa Iznenađenja" (Surprise Bags).
+Dobrodošli u zvaničnu tehničku dokumentaciju mikroservisne arhitekture aplikacije **Spasi Obrok (SaveMeal)**. Ovaj sistem je razvijen sa ciljem smanjenja bacanja hrane i očuvanja životne sredine, omogućavajući restoranima i pekarama da ponude višak sveže hrane po sniženim cenama u vidu "Paketa Iznenađenja" (Surprise Bags), a korisnicima da ih lako pronađu, rezervišu i preuzmu.
 
-Dokumentacija pruža detaljan uvid u arhitekturu, bazu podataka, korišćeni tehnološki stek, korisnički interfejs i ključne funkcionalnosti sistema.
-
----
-
-## 1. Pregled Tehnološkog Steka (Tech Stack)
-
-Aplikacija je izgrađena koristeći najsavremenije Android tehnologije i prakse preporučene od strane kompanije Google:
-
-*   **Programski jezik:** [Kotlin](https://kotlinlang.org/) (100% tipski bezbedan, moderan jezik sa punom podrškom za korutine).
-*   **Korisnički interfejs (UI):** [Jetpack Compose](https://developer.android.com/jetpack/compose) sa **Material Design 3 (M3)** smernicama za moderan, adaptivan i pristupačan interfejs.
-*   **Arhitektura:** **MVVM (Model-View-ViewModel)** kombinovana sa principima **Clean Architecture** (razdvajanje slojeva podataka, domena i prezentacije).
-*   **Lokalna baza podataka (Persistence):** [Room Database](https://developer.android.com/training/data-storage/room) (SQLite apstrakcioni sloj) sa KSP (Kotlin Symbol Processing) generatorom koda.
-*   **Asinhrono programiranje:** [Kotlin Coroutines](https://kotlinlang.org/docs/coroutines-overview.html) i reaktivni tokovi podataka kroz [StateFlow](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-state-flow/) i `Flow`.
-*   **Upravljanje zavisnostima:** Gradle (Kotlin DSL - `.gradle.kts`) sa centralizovanim Version Catalog-om (`libs.versions.toml`).
-*   **Mape i lokacija:** Google Maps SDK za Android (`play-services-maps` i `maps-compose`).
-*   **Senzori:** Android `SensorManager` (akcelerometar) za detekciju pokreta protresanja telefona ("Shake Detector").
-*   **Mrežni klijent (Spreman za produkciju):** [Retrofit 2](https://square.github.io/retrofit/) sa Moshi konverterom za JSON serijalizaciju (definisan u zavisnostima projekta).
+Ovaj repozitorijum sadrži isključivo **backend deo sistema** dizajniran i implementiran kao moderna distribuirana mikroservisna arhitektura zasnovana na **Spring Boot 3.2.4** i **Spring Cloud (2023.0.1)** standardima kompatibilnim sa 2026. godinom.
 
 ---
 
-## 2. Arhitektura Aplikacije (MVVM + Clean Architecture)
+## 1. Pregled Arhitekture Sistema
 
-Projekat je strukturisan tako da strogo odvaja odgovornosti, što olakšava testiranje, skaliranje i održavanje koda.
+Sistem se sastoji od **6 nezavisnih i izolovanih servisa** koji međusobno komuniciraju i čine koherentnu celinu:
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                   PRESENTATION SLOJ                      │
-│   (Compose Screens, ViewModels, MainActivity, Fragments) │
-└────────────────────────────┬─────────────────────────────┘
-                             │
-                             ▼
-┌──────────────────────────────────────────────────────────┐
-│                     DOMAIN SLOJ                          │
-│     (Poslovna Logika, Shake Sensor, Filteri, Modeli)     │
-└────────────────────────────┬─────────────────────────────┘
-                             │
-                             ▼
-┌──────────────────────────────────────────────────────────┐
-│                      DATA SLOJ                           │
-│   (Repositories, Room Baza, DAO Interfejsi, Provideri)   │
-└──────────────────────────────────────────────────────────┘
+                          ┌────────────────────────┐
+                          │     Klijent (Postman/  │
+                          │   Android/Front aplik) │
+                          └───────────┬────────────┘
+                                      │ (Port 8080)
+                                      ▼
+┌──────────────────┐      ┌────────────────────────┐
+│  Eureka Server   │◄────►│      API Gateway       │
+│  (Service Disc)  │      │     (api-gateway)      │
+│   (Port 8761)    │      └───────────┬────────────┘
+└────────┬─────────┘                  │
+         │                            ├───────────────────────┬───────────────────────┐
+         │ (Registracija i otkrivanje)│ (Rutiranje)           │ (Rutiranje)           │ (Rutiranje)
+         ▼                            ▼                       ▼                       ▼
+┌──────────────────┐      ┌────────────────────────┐┌────────────────────────┐┌────────────────────────┐
+│  Config Server   │      │      User Service      ││   Restaurant Service   ││     Order Service      │
+│  (config-server) │      │     (user-service)     ││  (restaurant-service)  ││    (order-service)     │
+│   (Port 8888)    │      │ (Port 8081 | H2 Mem)   ││ (Port 8082 | H2 Mem)   ││ (Port 8083 | H2 Mem)   │
+└──────────────────┘      └────────────────────────┘└────────────────────────┘└────────────────────────┘
 ```
 
-### Slojevi aplikacije:
+### Komponente infrastrukture:
+1.  **Eureka Discovery Server (`eureka-server` - Port 8761):** 
+    *   Služi kao centralni registar svih pokrenutih instanci mikroservisa.
+    *   Omogućava dinamičko otkrivanje servisa i balansiranje opterećenja (Load Balancing) bez hardkodovanja IP adresa ili portova.
+2.  **Config Server (`config-server` - Port 8888):**
+    *   Centralizuje konfiguraciju svih mikroservisa na jednom mestu.
+    *   Učitava YAML konfiguracione fajlove direktno iz sopstvenog classpath-a (korišćenjem `native` profila), što eliminiše potrebu za spoljnim Git repozitorijumima tokom razvoja i demonstracije.
+3.  **API Gateway (`api-gateway` - Port 8080):**
+    *   Jedinstvena ulazna tačka (Single Entry Point) za sve klijentske aplikacije.
+    *   Rutira dolazne HTTP zahteve ka odgovarajućim mikroservisima koristeći **Spring Cloud Gateway** i Eureka registar.
+    *   Svi eksterni klijenti komuniciraju isključivo preko ovog gateway-a na portu 8080.
 
-1.  **Data Sloj (Podaci):**
-    *   **Baza podataka (`AppDatabase.kt`):** Room implementacija sa tabelama za korisnike, restorane, pakete i porudžbine.
-    *   **DAO (Data Access Objects):** `UserDao`, `RestaurantDao`, `OrderDao` interfejsi koji definišu SQL upite i bezbedne operacije nad bazom.
-    *   **Repository sloj:** `UserRepository`, `RestaurantRepository`, `OrderRepository` koji služe kao jedinstveni izvor istine za podatke i komuniciraju sa lokalnim skladištem.
-2.  **Domain Sloj (Modeli i Poslovna Logika):**
-    *   Definiše entitete (`User`, `Restaurant`, `SurpriseBag`, `Order`) koji predstavljaju čiste Kotlin klase podataka bez zavisnosti od UI okvira.
-    *   Sadrži algoritme za proračun udaljenosti na mapi (Haversine formula), logiku ekoloških ušteda i senzorsku logiku.
-3.  **Presentation Sloj (UI):**
-    *   **ViewModels:** Drže stanje ekrana (`UI State`) unutar `StateFlow` struktura i obrađuju korisničke akcije. Reaguju na životni ciklus komponenata.
-    *   **Compose Views:** Deklarativne komponente koje se automatski ponovo iscrtavaju (rekompozicija) kada se stanje promeni.
-    *   **Interoperabilnost (Hibridni pristup):** `MainActivity` koristi tradicionalne fragmente (`RestaurantListFragment` i `RestaurantDetailFragment`) koji unutar sebe renderuju `ComposeView`. Ovo omogućava glatku integraciju u postojećim Android sistemima koji prelaze sa XML-a na Compose.
+### Poslovni mikroservisi:
+4.  **User Service (`user-service` - Port 8081):**
+    *   Upravlja registracijom korisnika, prijavom na sistem, generisanjem JWT tokena, autentifikacijom i autorizacijom korisnika.
+    *   Vodi evidenciju o ekološkoj statistici korisnika (broj spasenih obroka, sačuvani CO₂ u kilogramima i težina hrane u kilogramima).
+5.  **Restaurant Service (`restaurant-service` - Port 8082):**
+    *   Upravlja podacima o restoranima, pekarama, njihovim lokacijama (geografska širina i dužina).
+    *   Sadrži naprednu **Haversine formulu** integrisanu u bazu za računanje udaljenosti i pronalaženje najbližih restorana u realnom vremenu.
+    *   Upravlja kreiranjem i zalihama "Paketa Iznenađenja" (Surprise Bags).
+6.  **Order Service (`order-service` - Port 8083):**
+    *   Upravlja procesom rezervacije paketa hrane, validacijom i primenom promo kodova (npr. `WELCOMESM` za 150 RSD popusta).
+    *   Generiše jedinstvene kodove za preuzimanje (`pickupCode`).
+    *   Kroz **distribuirane HTTP pozive** komunicira sa `user-service` i `restaurant-service` kako bi potvrdio identitet korisnika i automatski smanjio zalihe dostupnih paketa hrane u realnom vremenu pri rezervaciji.
 
 ---
 
-## 3. Struktura Direktorijuma (Folder Structure)
+## 2. Korišćeni Tehnološki Stek (Tech Stack)
 
-Struktura izvornog koda aplikacije organizovana je na sledeći način:
+Sistem je razvijen korišćenjem najmodernijih industrijskih standarda za Java backend razvoj:
+
+*   **Programski jezik:** Java 17
+*   **Osnovni framework:** Spring Boot 3.2.4
+*   **Cloud komponente:** Spring Cloud 2023.0.1 (Eureka, Cloud Gateway, Config Server, OpenFeign)
+*   **Baza podataka (Database-per-Service):** **In-Memory H2 Database** (svaki mikroservis ima sopstvenu, potpuno izolovanu bazu podataka u memoriji koja se automatski kreira pri pokretanju).
+*   **Sigurnost:** Spring Security + JWT (JSON Web Tokens) za bezbednu autentifikaciju.
+*   **Pomoćne biblioteke:** Project Lombok (za automatsko generisanje getter-a, setter-a, konstruktora i builder-a).
+*   **Kontejnerizacija:** Docker i Docker Compose za brzo podizanje celog sistema jednom komandom.
+
+---
+
+## 3. Struktura Projekta
+
+Fajlovi u repozitorijumu su organizovani u jasan i standardan multi-module Maven projekat:
 
 ```
-app/src/main/java/com/example/
-├── MainActivity.kt                  # Glavna aktivnost (navigacija i fragmenti)
-├── data/                            # Sloj podataka (Data Layer)
-│   ├── local/
-│   │   ├── AppDatabase.kt           # Room SQLite baza podataka
-│   │   ├── UserDao.kt               # DAO za korisnike
-│   │   ├── RestaurantDao.kt         # DAO za restorane i pakete
-│   │   ├── OrderDao.kt              # DAO za porudžbine i istoriju
-│   │   └── RestaurantContentProvider.kt  # ContentProvider za deljenje podataka
-│   ├── model/
-│   │   ├── User.kt                  # Entitet korisnika i ekološke statistike
-│   │   ├── Restaurant.kt            # Entitet restorana
-│   │   ├── SurpriseBag.kt           # Entitet paketa hrane (Surprise Bag)
-│   │   └── Order.kt                 # Entitet rezervacije/porudžbine
-│   └── repository/
-│       ├── UserRepository.kt        # Upravljanje profilom i ekološkim poenima
-│       ├── RestaurantRepository.kt  # Učitavanje i filtriranje restorana
-│       └── OrderRepository.kt       # Rezervacije i reaktivno ažuriranje statusa
-├── ui/                              # Prezentacioni sloj (Presentation Layer)
-│   ├── fragments/
-│   │   ├── RestaurantListFragment.kt  # Fragment za glavni ekran aplikacije
-│   │   └── RestaurantDetailFragment.kt# Fragment za detalje izabranog restorana
-│   ├── screens/
-│   │   ├── MainAppScreen.kt         # Glavni Compose kontejner sa donjom navigacijom
-│   │   ├── SearchTab.kt             # Ekran za pretragu i horizontalne kategorije
-│   │   ├── RestaurantCard.kt        # Pojedinačne kartice restorana u listi
-│   │   ├── RestaurantMapView.kt     # Integracija Google Mapa i markera
-│   │   ├── RestaurantDetailsScreen.kt# Detaljan prikaz restorana i dostupnih paketa
-│   │   ├── BookingBottomSheet.kt    # Dijalog za potvrdu rezervacije hrane
-│   │   ├── OrdersTab.kt             # Istorija porudžbina sa statusima i kodovima
-│   │   └── ProfileTab.kt            # Profil, ekološka statistika i podešavanja
-│   ├── theme/
-│   │   ├── Color.kt                 # Paleta boja (Material 3 standard)
-│   │   ├── Theme.kt                 # Konfiguracija svetle i tamne teme
-│   │   └── Type.kt                  # Tipografija i fontovi
-│   └── viewmodel/
-│       ├── RestaurantViewModel.kt   # Stanje pretrage, mapa i kategorizacije
-│       ├── OrderViewModel.kt        # Upravljanje aktivnim i otkazanim porudžbinama
-│       └── UserViewModel.kt         # Upravljanje profilom i eko-statističkim poenima
+/
+├── pom.xml                        # Korenski (Parent) POM fajl koji definiše verzije i zajedničke zavisnosti
+├── docker-compose.yml             # Docker Compose fajl za podizanje svih servisa u kontejnerima
+├── DOCKER_GUIDE.md                # Detaljno uputstvo za Docker i primere REST API zahteva za odbranu rada
+├── UPUTSTVO_ZA_ODBRANU.md         # Vodič sa objašnjenjima arhitekture i odgovorima na pitanja za odbranu
+├── api-gateway/                   # Izvorni kod za API Gateway servis
+├── config-server/                 # Izvorni kod za Config Server sa ugrađenim YAML konfiguracijama u classpath-u
+├── eureka-server/                 # Izvorni kod za Eureka Discovery Server
+├── user-service/                  # Izvorni kod za User Service (Autentifikacija, JWT, ekološka statistika)
+├── restaurant-service/            # Izvorni kod za Restaurant Service (Restorani, lokacija, zalihe paketa)
+└── order-service/                 # Izvorni kod za Order Service (Rezervacija, promo kodovi, preuzimanje)
 ```
 
 ---
 
-## 4. Baza Podataka i Modeli (Room Schema)
+## 4. Baze Podataka (Database-per-Service)
 
-Lokalna SQLite baza podataka sadrži 4 ključne tabele sa sledećim strukturama podataka:
+U skladu sa najboljim mikroservisnim praksama, svaki servis poseduje sopstvenu nezavisnu bazu podataka:
 
-### 1. Korisnik (`users`)
-Predstavlja trenutno ulogovanog korisnika aplikacije i vodi evidenciju o ekološkom doprinosu.
-*   `id` (Long, Primarni ključ)
-*   `username` (String)
-*   `email` (String)
-*   `pointsSaved` (Int) - Ekološki bodovi sakupljeni spasavanjem obroka.
-*   `co2Saved` (Double) - Procenjena količina sprečenog ugljen-dioksida u kilogramima.
-*   `kgSaved` (Double) - Težina spasene hrane u kilogramima.
-*   `preferredLocation` (String) - Trenutna lokacija korisnika (npr. Beograd, Novi Sad).
-*   `searchRadius` (Double) - Radijus pretrage u kilometrima.
+1.  **User Database (`userdb`):**
+    *   `users` tabela: Čuva podatke o korisnicima, lozinkama (heširanim), ulogama (`CUSTOMER` ili `PARTNER`) i ekološkom doprinosu (bodovi, ušteda CO₂, kilogrami sačuvane hrane).
+2.  **Restaurant Database (`restaurantdb`):**
+    *   `restaurants` tabela: Sadrži geografske podatke o restoranima, adrese i kategorije (`BAKERY`, `VEGAN`, `MEALS`, `MARKET`).
+    *   `surprise_bags` tabela: Vodi evidenciju o dostupnim paketima, originalnoj i sniženoj ceni, vremenskom prozoru preuzimanja i preostalim zalihama.
+3.  **Order Database (`orderdb`):**
+    *   `orders` tabela: Sadrži detalje o rezervacijama (id korisnika, id paketa, količina, ukupna cena, status `PENDING` / `COMPLETED`, vreme rezervacije i vreme preuzimanja).
+    *   `order_status_history` tabela: **Audit trail** koji beleži svaku promenu statusa porudžbine radi potpune istorijske sledljivosti.
 
-### 2. Restoran (`restaurants`)
-Sadrži informacije o partnerskim objektima koji nude pakete hrane.
-*   `id` (Long, Primarni ključ)
-*   `name` (String)
-*   `category` (String) - Kategorije: `BAKERY` (Pekara), `VEGAN` (Vegansko), `MEALS` (Kuvana jela), `MARKET` (Prodavnica).
-*   `address` (String)
-*   `latitude` (Double) i `longitude` (Double) - Geografske koordinate za prikaz na mapi i računanje udaljenosti.
-*   `image` (String) - Lokalni ili URL resurs za sliku restorana.
-*   `hasActiveBag` (Boolean) - Indikator da li restoran trenutno ima dostupnih paketa hrane.
-
-### 3. Paket hrane (`surprise_bags`)
-Definiše specifični paket hrane (sadržaj iznenađenja) koji se može rezervisati.
-*   `id` (Long, Primarni ključ)
-*   `restaurantId` (Long, Strani ključ)
-*   `name` (String) - Naziv paketa (npr. "Mix slatkih peciva").
-*   `price` (Double) - Snižena cena paketa.
-*   `originalPrice` (Double) - Puna cena u redovnoj prodaji.
-*   `quantity` (Int) - Preostali broj slobodnih paketa u objektu.
-*   `description` (String) - Opis mogućeg sadržaja paketa.
-*   `pickupStartTime` (String) i `pickupEndTime` (String) - Vremenski prozor za preuzimanje.
-
-### 4. Porudžbina (`orders`)
-Vodi evidenciju o korisničkim rezervacijama hrane i njihovim statusima u realnom vremenu.
-*   `id` (Long, Primarni ključ)
-*   `restaurantId` (Long)
-*   `restaurantName` (String)
-*   `bagName` (String)
-*   `price` (Double)
-*   `pickupCode` (String) - Jedinstveni 6-karakterni kod (npr. `SO-4921`) koji korisnik pokazuje u restoranu.
-*   `status` (String) - Statusi: `PENDING` (Na čekanju), `READY` (Spremno za preuzimanje), `COMPLETED` (Završeno), `CANCELLED` (Otkazano).
-*   `orderTime` (Long) - Vremenska oznaka kreiranja rezervacije.
+Sve baze podataka su **in-memory H2 baze**, što znači da nije potrebna nikakva spoljna instalacija baze (PostgreSQL, MySQL, itd.). H2 konzola je aktivna na svakom servisu i može joj se pristupiti iz pretraživača na lokaciji `/h2-console` uz korisničko ime `sa` i lozinku `password`.
 
 ---
 
-## 5. Ključne Funkcionalnosti i Kako Rade
+## 5. Glavne REST API Rute (Preko API Gateway-a na portu 8080)
 
-### A. Pretraga i Kategorizacija u Realnom Vremenu
-*   Korisnik može kucati tekst u polju za pretragu na ekranu **Pretraga**.
-*   Jetpack Compose detektuje svaku promenu unosa preko `onValueChange` i prosleđuje je u `RestaurantViewModel`.
-*   ViewModel filtrira listu restorana direktno iz Room baze podataka koristeći reaktivne tokove podataka (`StateFlow`), isključujući potrebu za tradicionalnim pritiskom na dugme "Pretraži".
-*   Horizontalne kartice kategorija (Pekare, Vegansko, Kuvana Jela, Marketi) se prikazuju u `LazyRow` i omogućavaju trenutno filtriranje jednim klikom.
+Sva komunikacija se odvija preko API Gateway-a na portu `8080`. Za detaljne primere JSON payload-a, pogledajte `DOCKER_GUIDE.md`.
 
-### B. Interaktivna Mapa (Google Maps)
-*   Ekran **Mapa** koristi `GoogleMap` Compose komponentu za vizuelni prikaz restorana na osnovu njihove geografske širine i dužine.
-*   Markeri na mapi su prilagođeni tako da nose informacije o restoranu i kategoriji prevedenoj na srpski jezik (npr. "Pekara", "Vegansko").
-*   Klikom na marker otvara se brzi interaktivni prozor (Popup Card) na dnu mape sa detaljima tog restorana i dugmetom za brzi prelazak na detalje ponude.
+### 🔐 Korisnici i Autentifikacija (`user-service`)
+*   `POST /api/auth/register` - Registracija novog kupca ili partnera (restorana).
+*   `POST /api/auth/login` - Prijava na sistem i preuzimanje JWT tokena.
+*   `GET /api/users/{id}/eco-stats` - Preuzimanje ekološke statistike korisnika (CO2 i kg spasene hrane).
 
-### C. Shake Detector (Detektor Protresanja)
-*   Kao inovativna funkcionalnost za lakši izbor obroka, aplikacija sadrži detektor protresanja telefona.
-*   Kroz `SensorEventListener` prate se podaci sa akcelerometra. Kada se detektuje ubrzanje veće od definisanog praga (npr. kada korisnik protrese telefon), aplikacija reaguje.
-*   Aplikacija tada nasumično bira jedan od restorana u blizini koji ima aktivne pakete hrane i prikazuje ga korisniku kao predlog dana.
+### 🍔 Restorani i Ponuda (`restaurant-service`)
+*   `GET /api/restaurants/nearby?latitude={lat}&longitude={lng}&radius={rad}` - Pretraga najbližih restorana u odnosu na unetu lokaciju korišćenjem Haversine formule.
+*   `GET /api/surprise-bags/restaurant/{restaurantId}` - Prikaz svih trenutno aktivnih Surprise Bag paketa za određeni restoran sa preostalim zalihama.
 
-### D. Reaktivni Simulator Statusa Porudžbina (WebSocket/SSE Imitacija)
-*   Kada korisnik napravi rezervaciju paketa kroz `BookingBottomSheet`, porudžbina se inicijalno kreira sa statusom `PENDING`.
-*   Unutar `OrderRepository.kt` pokreće se asinhroni pozadinski posao (Coroutines `launch` posao) koji simulira komunikaciju sa serverom (poput WebSockets-a ili Server-Sent Events).
-*   Nakon nekoliko sekundi, status porudžbine u lokalnoj bazi automatski prelazi u `READY` (Spremno za preuzimanje), a korisniku se na ekranu porudžbina menja vizuelna oznaka, signalizirajući da može da preuzme hranu.
-
-### E. Ekološka Statistika (Eco-Gamification)
-*   Svaki put kada korisnik uspešno rezerviše i "spasi" obrok, u njegovom profilu se ažuriraju ekološke metrike:
-    *   Broj poena se povećava (svaki spaseni paket nosi eko-bodove).
-    *   Ušteda CO₂ gasova se uvećava (prosečno 2.5 kg CO₂ se uštedi po jednom spasenom obroku).
-    *   Težina sprečene bačene hrane se sabira (prosečno 1.0 kg hrane po paketu).
-*   Ovi podaci su prikazani u vidu prelepih i modernih statističkih kartica na ekranu **Profil**.
+### 🛍️ Rezervacije i Porudžbine (`order-service`)
+*   `POST /api/orders?userId={uid}&surpriseBagId={sbid}&quantity={qty}&promoCode={code}` - Kreiranje nove rezervacije hrane uz opcionalnu proveru i primenu promo koda (npr. `WELCOMESM`). Generiše 6-karakterni `pickupCode`.
+*   `GET /api/orders/user/{userId}` - Istorija svih rezervacija za datog korisnika.
+*   `POST /api/orders/pickup?pickupCode={code}` - Partner (restoran) unosi kod za preuzimanje kako bi verifikovao transakciju. Status prelazi u `COMPLETED`, a korisniku se automatski dodeljuju ekološki poeni.
 
 ---
 
-## 6. Dizajnerske Odluke (Material 3 i Pristupačnost)
+## 6. Prednosti Dizajna za Odbranu Rada
 
-UI/UX dizajn aplikacije prati najsavremenije Android trendove:
+Tokom razgovora sa komisijom, preporučuje se isticanje sledećih tehničkih odluka:
 
-*   **Pristupačnost (Accessibility):** Svi interaktivni elementi imaju definisanu minimalnu veličinu ekrana osetljivog na dodir od **48.dp** u skladu sa Google standardima. Slikovne komponente sadrže odgovarajući `contentDescription` za čitače ekrana (TalkBack).
-*   **Boje i Tema:** Koristi se topla i prijatna paleta boja prilagođena hrani i ekologiji. Primarna zelena boja ukazuje na očuvanje prirode, dok se akcentna žuta koristi za statuse na čekanju i vizuelne akcente.
-*   **Edge-to-Edge:** Aplikacija koristi `enableEdgeToEdge()` za ugrađivanje sadržaja iza sistemskih traka (status bar i navigacija), pružajući imerzivno iskustvo.
-*   **Negativni Prostor:** Izbegnuta je pretrpanost ekrana korišćenjem izdašnog unutrašnjeg prostora (Padding) i razmaka od minimalno 8dp/16dp na svim ivicama.
-
----
-
-## 7. Verifikacija i Testiranje
-
-Aplikacija sadrži integrisane jedinične i integracione testove koji verifikuju ispravnost sistema:
-
-*   **JVM Lokalni Testovi (Robolectric):** Koriste se za brzo izvršavanje testova poslovne logike i provere baze podataka na razvojnoj mašini bez potrebe za fizičkim emulatorom.
-*   **Pokretanje testova:** Svi testovi se izvršavaju i prolaze bez grešaka pomoću Gradle komande:
-    ```bash
-    gradle :app:testDebugUnitTest
-    ```
-    Komanda uspešno gradi projekat, inicijalizuje Room bazu u memoriji, proverava DAO upite, ViewModel stanja i potvrđuje stabilnost aplikacije pre objave.
+1.  **Potpuna Izolacija (Loose Coupling):** Mikroservisi ne znaju direktno jedni za druge. Sve interakcije i otkrivanja portova se vrše preko Eureke.
+2.  **Lokalni Config Server (Self-Contained Config):** Umesto zavisnosti od eksternog GitHub repozitorijuma, Config Server sve konfiguracije povlači iz sopstvenog classpath-a, što omogućava stabilan rad u oflajn okruženju tokom prezentacije.
+3.  **Database-per-Service:** Svaki servis ima sopstvenu in-memory bazu podataka. Pad jednog servisa ili baze ne utiče na funkcionisanje ostalih.
+4.  **Audit Trail:** Svaka promena statusa porudžbine se loguje u zasebnu tabelu istorije, čime se dokazuje praćenje životnog ciklusa transakcija.
+5.  **Haversine Formula u SQL-u:** Geografska pretraga se računa direktno u bazi podataka kroz trigonometrijski upit, što je drastično brže i performantnije od preuzimanja svih podataka i računanja u Java memoriji.
 
 ---
 
-**Aplikacija je u potpunosti spremna za produkciono okruženje i dalju distribuciju!** 🚀
+Za uputstva o pokretanju i testiranju sistema, pročitajte **`DOCKER_GUIDE.md`** ili **`UPUTSTVO_ZA_ODBRANU.md`**.
