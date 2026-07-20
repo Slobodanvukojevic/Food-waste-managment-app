@@ -1,9 +1,12 @@
 plugins {
-    base
+    id("com.android.application") version "8.5.0" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.22" apply false
 }
 
 tasks.register("assembleDebug") {
-    doLast {
-        logger.lifecycle("Dummy assembleDebug execution for SaveMeal backend project.")
-    }
+    dependsOn(":app:assembleDebug")
+}
+
+tasks.register("clean", Delete::class) {
+    delete(rootProject.layout.buildDirectory)
 }

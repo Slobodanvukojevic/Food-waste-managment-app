@@ -1,8 +1,11 @@
-# Tehnička Dokumentacija Projekta: **Spasi Obrok** (SaveMeal Microservices Backend)
+# Tehnička Dokumentacija Projekta: **Spasi Obrok** (SaveMeal Full-Stack Monorepo)
 
-Dobrodošli u zvaničnu tehničku dokumentaciju mikroservisne arhitekture aplikacije **Spasi Obrok (SaveMeal)**. Ovaj sistem je razvijen sa ciljem smanjenja bacanja hrane i očuvanja životne sredine, omogućavajući restoranima i pekarama da ponude višak sveže hrane po sniženim cenama u vidu "Paketa Iznenađenja" (Surprise Bags), a korisnicima da ih lako pronađu, rezervišu i preuzmu.
+Dobrodošli u zvaničnu tehničku dokumentaciju celokupnog rešenja **Spasi Obrok (SaveMeal)**. Ovaj sistem je razvijen sa ciljem smanjenja bacanja hrane i očuvanja životne sredine, omogućavajući restoranima i pekarama da ponude višak sveže hrane po sniženim cenama u vidu "Paketa Iznenađenja" (Surprise Bags), a korisnicima da ih lako pronađu, rezervišu i preuzmu.
 
-Ovaj repozitorijum sadrži isključivo **backend deo sistema** dizajniran i implementiran kao moderna distribuirana mikroservisna arhitektura zasnovana na **Spring Boot 3.2.4** i **Spring Cloud (2023.0.1)** standardima kompatibilnim sa 2026. godinom.
+Ovaj repozitorijum je organizovan kao **objedinjeni Full-Stack Monorepo** i sadrži sve ključne delove sistema:
+1. **Distribuirani Backend:** 6 mikroservisa zasnovanih na **Spring Boot 3.2.4** i **Spring Cloud (2023.0.1)**.
+2. **Veb Klijent (Angular Frontend):** SPA klijentska aplikacija u `angular-frontend/` direktorijumu.
+3. **Mobilni Klijent (Android App):** Nativna mobilna aplikacija razvijena u Jetpack Compose-u i Material 3 dizajnu u korenskom `app/` direktorijumu.
 
 ---
 
@@ -75,20 +78,33 @@ Sistem je razvijen korišćenjem najmodernijih industrijskih standarda za Java b
 
 ## 3. Struktura Projekta
 
-Fajlovi u repozitorijumu su organizovani u jasan i standardan multi-module Maven projekat:
+Fajlovi u repozitorijumu su organizovani u jasan i pregledan Full-Stack Monorepo sa sledećom strukturom:
 
 ```
 /
-├── pom.xml                        # Korenski (Parent) POM fajl koji definiše verzije i zajedničke zavisnosti
-├── docker-compose.yml             # Docker Compose fajl za podizanje svih servisa u kontejnerima
-├── DOCKER_GUIDE.md                # Detaljno uputstvo za Docker i primere REST API zahteva za odbranu rada
-├── UPUTSTVO_ZA_ODBRANU.md         # Vodič sa objašnjenjima arhitekture i odgovorima na pitanja za odbranu
-├── api-gateway/                   # Izvorni kod za API Gateway servis
-├── config-server/                 # Izvorni kod za Config Server sa ugrađenim YAML konfiguracijama u classpath-u
+├── pom.xml                        # Korenski Maven POM fajl za backend mikroservise
+├── build.gradle.kts               # Korenski Gradle build fajl za Android aplikaciju
+├── settings.gradle.kts            # Korenski Gradle settings fajl sa definisanim :app modulom
+├── gradle.properties              # Svojstva Gradle-a (aktiviran AndroidX)
+├── docker-compose.yml             # Docker Compose za pokretanje celog backenda u kontejnerima
+├── DOCKER_GUIDE.md                # Detaljno uputstvo za Docker i primere REST API zahteva
+├── UPUTSTVO_ZA_ODBRANU.md         # Vodič sa odgovorima na pitanja za odbranu diplomskog/seminarskog
+├── .github/workflows/ci.yml       # GitHub Actions CI/CD automatizacija (Maven + Angular + Android)
+│
+├── app/                           # [Novo] Nativna Android klijent aplikacija (Jetpack Compose, Material 3)
+│   ├── build.gradle.kts           # Gradle konfiguracija specifična za Android klijent
+│   └── src/main/                  # Izvorni kod i resursi mobilnog klijenta
+│
+├── angular-frontend/              # [Novo] Veb klijent aplikacija (Angular 17+ SPA)
+│   ├── package.json               # npm zavisnosti i skripte
+│   └── src/                       # Izvorni kod Angular klijenta
+│
+├── api-gateway/                   # Izvorni kod za API Gateway servis (Spring Cloud Gateway)
+├── config-server/                 # Izvorni kod za Config Server sa ugrađenim YAML konfiguracijama
 ├── eureka-server/                 # Izvorni kod za Eureka Discovery Server
-├── user-service/                  # Izvorni kod za User Service (Autentifikacija, JWT, ekološka statistika)
-├── restaurant-service/            # Izvorni kod za Restaurant Service (Restorani, lokacija, zalihe paketa)
-└── order-service/                 # Izvorni kod za Order Service (Rezervacija, promo kodovi, preuzimanje)
+├── user-service/                  # Izvorni kod za User Service (Autentifikacija, JWT, eko-statistika)
+├── restaurant-service/            # Izvorni kod za Restaurant Service (Restorani, Haversine udaljenost)
+└── order-service/                 # Izvorni kod za Order Service (Rezervacija hrane, promo kodovi)
 ```
 
 ---

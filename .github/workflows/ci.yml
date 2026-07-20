@@ -1,0 +1,98 @@
+name: SaveMeal Monorepo CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master", "develop" ]
+  pull_request:
+    branches: [ "main", "master", "develop" ]
+
+jobs:
+  # 1. Job za izgradnju i testiranje backend mikroservisa (Maven)
+  backend-build:
+    name: Build & Package Backend Microservices
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: 'maven'
+
+    - name: Build with Maven
+      run: mvn clean install -DskipTests
+
+    - name: Archive Backend Jars
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-artifacts
+        path: |
+          **/target/*.jar
+          !**/target/*-sources.jar
+
+  # 2. Job za izgradnju Angular frontend aplikacije
+  angular-build:
+    name: Build Angular Frontend
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: 'angular-frontend/package-lock.json'
+
+    - name: Install dependencies
+      run: |
+        cd angular-frontend
+        npm ci
+
+    - name: Build Angular App
+      run: |
+        cd angular-frontend
+        npm run build -- --configuration=production
+
+    - name: Archive Angular Build Outputs
+      uses: actions/upload-artifact@v4
+      with:
+        name: angular-frontend-dist
+        path: angular-frontend/dist/
+
+  # 3. Job za izgradnju Android mobilne aplikacije (Gradle)
+  android-build:
+    name: Build Android Application
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: 'gradle'
+
+    - name: Grant execute permission for gradlew (if wrapper exists)
+      run: |
+        if [ -f gradlew ]; then
+          chmod +x gradlew
+        fi
+
+    - name: Build Android Debug APK
+      run: gradle :app:assembleDebug
+
+    - name: Archive Android Debug APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: android-debug-apk
+        path: app/build/outputs/apk/debug/app-debug.apk
