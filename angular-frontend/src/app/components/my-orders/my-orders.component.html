@@ -1,0 +1,120 @@
+<div class="row g-4">
+  
+  <!-- Partner Verification Terminal (Topic 11: Rendered conditionally via custom structural directive) -->
+  <div class="col-12" *appIfRole="'PARTNER'">
+    <div class="card card-custom border-0 shadow-sm p-4 bg-white border-start border-5 border-warning">
+      <div class="row align-items-center">
+        <div class="col-md-7">
+          <h3 class="fw-bold mb-2">Skeniranje / Verifikacija Kodova 🏪</h3>
+          <p class="text-muted mb-md-0">Kada kupac dođe u vaš lokal, unestite njegov 6-karakterni kod za preuzimanje ispod kako biste verifikovali i uspešno zatvorili transakciju.</p>
+        </div>
+        <div class="col-md-5">
+          <!-- Verification Form -->
+          <div class="p-3 bg-light rounded-3">
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0"><i class="fa fa-qrcode text-muted"></i></span>
+              <input 
+                type="text" 
+                class="form-control form-control-custom border-start-0 bg-white" 
+                placeholder="npr. XS8K9E" 
+                maxlength="6"
+                [(ngModel)]="verificationCode"
+                style="text-transform: uppercase;"
+              />
+              <button 
+                class="btn btn-warning fw-bold text-dark rounded-end" 
+                type="button" 
+                [disabled]="verifying || !verificationCode"
+                (click)="verifyCode()"
+              >
+                <span *ngIf="verifying" class="spinner-border spinner-border-sm me-1"></span>
+                Potvrdi preuzimanje
+              </button>
+            </div>
+            
+            <!-- Success/Error Feedbacks -->
+            <div class="alert alert-success mt-3 py-2 small mb-0 rounded-3" role="alert" *ngIf="verificationSuccess">
+              <i class="fa fa-check-circle me-1"></i> {{ verificationSuccess }}
+            </div>
+            <div class="alert alert-danger mt-3 py-2 small mb-0 rounded-3" role="alert" *ngIf="verificationError">
+              <i class="fa fa-times-circle me-1"></i> {{ verificationError }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer Reservations History (Topic 4, 11) -->
+  <div class="col-12" *appIfRole="'CUSTOMER'">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+      <div>
+        <h2 class="fw-bold mb-1">Moje Rezervacije 🛍️</h2>
+        <p class="text-muted mb-0">Pregled svih kupljenih i aktivnih "Paketa Iznenađenja"</p>
+      </div>
+      <button class="btn btn-outline-secondary btn-sm rounded-pill px-3" (click)="loadUserOrders()">
+        <i class="fa fa-refresh me-1"></i> Osveži listu
+      </button>
+    </div>
+
+    <!-- Loader -->
+    <div class="text-center py-5" *ngIf="loading">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+
+    <!-- Orders Lists -->
+    <div class="row g-4" *ngIf="!loading">
+      <div class="col-md-6" *ngFor="let order of orders">
+        <div class="card card-custom border-0 bg-white p-4 h-100 shadow-sm position-relative">
+          
+          <!-- Status Badge -->
+          <span 
+            class="position-absolute top-0 end-0 m-4 badge rounded-pill px-3 py-2"
+            [ngClass]="{
+              'bg-info bg-opacity-20 text-info border border-info': order.status === 'PENDING',
+              'bg-success bg-opacity-20 text-success border border-success': order.status === 'COMPLETED',
+              'bg-danger bg-opacity-20 text-danger border border-danger': order.status === 'CANCELLED'
+            }"
+          >
+            {{ order.status === 'PENDING' ? 'Aktivno' : order.status === 'COMPLETED' ? 'Preuzeto' : 'Otkazano' }}
+          </span>
+
+          <span class="fs-1 d-block mb-2">🍱</span>
+          <h4 class="fw-bold text-dark mb-1">{{ order.surpriseBagName }}</h4>
+          <h6 class="text-primary mb-3"><i class="fa fa-building-o me-1"></i> {{ order.restaurantName }}</h6>
+
+          <div class="p-3 bg-light rounded-3 mb-4 d-flex justify-content-between align-items-center">
+            <div>
+              <span class="text-muted small d-block">Kod za preuzimanje:</span>
+              <strong class="fs-5 text-dark tracking-wider">{{ order.pickupCode }}</strong>
+            </div>
+            <div class="text-end">
+              <span class="text-muted small d-block">Količina:</span>
+              <strong class="fs-5 text-dark">{{ order.quantity }}x</strong>
+            </div>
+            <div class="text-end">
+              <span class="text-muted small d-block">Plaćeno:</span>
+              <strong class="fs-5 text-success">{{ order.totalPrice }} RSD</strong>
+            </div>
+          </div>
+
+          <div class="mt-auto d-flex align-items-center justify-content-between text-muted small pt-3 border-top">
+            <span><i class="fa fa-calendar me-1"></i> Rezervisano: {{ order.orderTime | date:'dd.MM.yyyy HH:mm' }}</span>
+            <span *ngIf="order.status === 'COMPLETED' && order.pickupTime">
+              <i class="fa fa-check-circle text-success me-1"></i> Preuzeto: {{ order.pickupTime | date:'HH:mm' }}
+            </span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Empty state orders -->
+      <div class="col-12 text-center py-5 bg-white rounded-4 shadow-sm" *ngIf="orders.length === 0">
+        <span class="fs-1 d-block mb-3">🛒💨</span>
+        <h5 class="fw-bold text-muted">Još uvek niste spasili nijedan obrok</h5>
+        <p class="text-muted">Izaberite obližnji restoran i spasite višak sveže hrane po sniženim cenama.</p>
+        <a class="btn btn-primary-custom rounded-pill px-4 mt-3" routerLink="/dashboard">Istraži restorane</a>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,148 @@
+<!-- Welcome Hero Section -->
+<div class="row mb-4">
+  <div class="col-12">
+    <div class="p-5 rounded-4 shadow-sm text-white d-flex align-items-center" 
+         style="background: linear-gradient(135deg, #2ec4b6 0%, #0f9f90 100%);">
+      <div>
+        <h1 class="display-5 fw-extrabold text-white mb-2">Spasi Obrok, Sačuvaj Planetu! 🌍</h1>
+        <p class="lead mb-0 fs-5 opacity-90">Svaki paket koji rezervišete smanjuje bacanje hrane i smanjuje emisiju ugljen-dioksida u atmosferu.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Eco Stats Dashboard (Topic 11: Rendered only for CUSTOMER role via appIfRole) -->
+<div class="row g-4 mb-5" *appIfRole="'CUSTOMER'">
+  <div class="col-12">
+    <h3 class="fw-bold mb-3 d-flex align-items-center">
+      <span class="me-2 text-success">📊</span> Vaš Ekološki Doprinos
+    </h3>
+  </div>
+
+  <!-- Stat Card 1 -->
+  <div class="col-md-4">
+    <div class="card card-custom border-0 bg-white p-4 h-100 d-flex flex-row align-items-center gap-3">
+      <div class="bg-success bg-opacity-10 p-3 rounded-circle text-success fs-3">
+        <i class="fa fa-shopping-bag"></i>
+      </div>
+      <div>
+        <h6 class="text-muted text-uppercase mb-1 small fw-bold">Spaseni Obroci</h6>
+        <h3 class="fw-bold mb-0 text-dark">{{ ecoStats ? ecoStats.savedBagsCount : 0 }} paketa</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stat Card 2 (Topic 9: Demonstrates custom pipe co2Format) -->
+  <div class="col-md-4">
+    <div class="card card-custom border-0 bg-white p-4 h-100 d-flex flex-row align-items-center gap-3">
+      <div class="bg-primary bg-opacity-10 p-3 rounded-circle text-primary fs-3">
+        <i class="fa fa-leaf"></i>
+      </div>
+      <div>
+        <h6 class="text-muted text-uppercase mb-1 small fw-bold">Sprečena emisija CO₂</h6>
+        <h3 class="fw-bold mb-0 text-dark">{{ ecoStats ? ecoStats.savedCo2Kg : 0 | co2Format:1 }}</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stat Card 3 -->
+  <div class="col-md-4">
+    <div class="card card-custom border-0 bg-white p-4 h-100 d-flex flex-row align-items-center gap-3">
+      <div class="bg-warning bg-opacity-10 p-3 rounded-circle text-warning fs-3">
+        <i class="fa fa-trophy"></i>
+      </div>
+      <div>
+        <h6 class="text-muted text-uppercase mb-1 small fw-bold">Ekološki Bodovi</h6>
+        <h3 class="fw-bold mb-0 text-dark">{{ ecoStats ? ecoStats.ecoPoints : 0 }} SM poena</h3>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Partner Info Section (Topic 11: Rendered only for PARTNER role via appIfRole) -->
+<div class="row mb-5" *appIfRole="'PARTNER'">
+  <div class="col-12">
+    <div class="card border-0 bg-warning bg-opacity-10 p-4 rounded-4">
+      <div class="d-flex gap-3 align-items-start">
+        <div class="bg-warning text-dark p-3 rounded-circle fs-3"><i class="fa fa-qrcode"></i></div>
+        <div>
+          <h4 class="fw-bold text-dark mb-2">Partner Dashboard terminal</h4>
+          <p class="mb-3 text-dark text-opacity-75">Kao partner sistema, možete verifikovati i završavati transakcije kupaca unošenjem koda za preuzimanje na stranici za rezervacije.</p>
+          <a class="btn btn-warning fw-bold rounded-pill px-4" routerLink="/my-orders"><i class="fa fa-check-circle me-1"></i>Verifikuj preuzimanje</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Nearby Restaurants Search (Bootstrap Grid - Topic 4) -->
+<div class="row mb-4">
+  <div class="col-12 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+    <div>
+      <h3 class="fw-bold mb-1">Restorani u vašoj blizini 📍</h3>
+      <p class="text-muted mb-0">Pronađite pekare, markete i restorane sa dostupnom hranom</p>
+    </div>
+    
+    <!-- Geolocation & radius controls (Flexbox - topic 3) -->
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <div class="bg-white p-2 rounded-pill px-3 border shadow-sm d-flex align-items-center gap-2">
+        <label for="radiusRange" class="form-label mb-0 fw-semibold small text-muted">Radijus:</label>
+        <input 
+          type="range" 
+          id="radiusRange" 
+          min="1" 
+          max="15" 
+          step="0.5" 
+          [ngModel]="radiusKm" 
+          (ngModelChange)="onRadiusChange($event)" 
+          class="form-range" 
+          style="width: 100px;"
+        />
+        <span class="badge bg-primary-custom rounded-pill">{{ radiusKm }} km</span>
+      </div>
+
+      <!-- Category Filter -->
+      <select 
+        class="form-select rounded-pill px-3 py-2 border shadow-sm fw-semibold" 
+        style="width: 180px;" 
+        [(ngModel)]="selectedCategory" 
+        (change)="applyCategoryFilter()"
+      >
+        <option value="ALL">Sve Kategorije</option>
+        <option value="BAKERY">🥖 Pekare</option>
+        <option value="VEGAN">🥗 Vegan restorani</option>
+        <option value="MEALS">🍲 Kuvana Jela</option>
+        <option value="MARKET">🍎 Marketi</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Warning message if any -->
+<div class="alert alert-warning rounded-3" role="alert" *ngIf="errorMessage">
+  <i class="fa fa-info-circle me-2"></i> {{ errorMessage }}
+</div>
+
+<!-- Loader -->
+<div class="text-center py-5" *ngIf="loadingRestaurants">
+  <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+  <p class="text-muted mt-2 fw-semibold">Učitavanje najboljih ponuda...</p>
+</div>
+
+<!-- Restaurants Grid (Topic 4) -->
+<div class="row g-4" *ngIf="!loadingRestaurants">
+  <div class="col-sm-6 col-md-4 col-lg-3" *ngFor="let item of filteredRestaurants">
+    <!-- Render Child Component and bind Inputs and Output events (Topic 12) -->
+    <app-restaurant-card 
+      [restaurant]="item" 
+      (viewDetails)="handleRestaurantSelect($event)"
+    ></app-restaurant-card>
+  </div>
+  
+  <!-- Empty State -->
+  <div class="col-12 text-center py-5" *ngIf="filteredRestaurants.length === 0">
+    <span class="fs-1 d-block mb-3">🥖💨</span>
+    <h5 class="fw-bold text-muted">Nema dostupnih restorana</h5>
+    <p class="text-muted">Pokušajte da povećate radijus pretrage ili izaberete drugu kategoriju.</p>
+  </div>
+</div>

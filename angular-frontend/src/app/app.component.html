@@ -1,0 +1,107 @@
+<!-- Top Navigation Bar -->
+<nav class="navbar navbar-expand-lg navbar-custom sticky-top py-3">
+  <div class="container">
+    <a class="navbar-brand navbar-brand-custom d-flex align-items-center" routerLink="/dashboard">
+      <span class="fs-4 me-2">🌿</span>
+      <span class="text-primary">Spasi</span>Obrok
+    </a>
+    
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <!-- Centered links (Visible if logged in) -->
+      <ul class="navbar-nav mx-auto" *ngIf="authService.currentUser$ | async as user">
+        
+        <!-- CUSTOMER ROUTE GROUP -->
+        <ng-container *appIfRole="'CUSTOMER'">
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">
+              <i class="fa fa-map-marker me-2"></i>Istraži
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/my-orders" routerLinkActive="active">
+              <i class="fa fa-shopping-bag me-2"></i>Moje Rezervacije
+            </a>
+          </li>
+        </ng-container>
+
+        <!-- PARTNER / RESTORAN ROUTE GROUP -->
+        <ng-container *appIfRole="'PARTNER'">
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/partner-bags" routerLinkActive="active">
+              <i class="fa fa-cutlery me-2"></i>Moji Paketi
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/partner-terminal" routerLinkActive="active">
+              <i class="fa fa-qrcode me-2"></i>Terminal za Verifikaciju
+            </a>
+          </li>
+        </ng-container>
+
+        <!-- ADMINISTRATOR ROUTE GROUP -->
+        <ng-container *appIfRole="'ADMIN'">
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/admin-dashboard" routerLinkActive="active">
+              <i class="fa fa-line-chart me-2"></i>Nadzor Sistema
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/admin-restaurants" routerLinkActive="active">
+              <i class="fa fa-store me-2"></i>Restorani
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link nav-link-custom d-flex align-items-center" routerLink="/admin-users" routerLinkActive="active">
+              <i class="fa fa-users me-2"></i>Korisnici
+            </a>
+          </li>
+        </ng-container>
+
+      </ul>
+      
+      <!-- Right hand actions -->
+      <div class="d-flex align-items-center gap-2">
+        <ng-container *ngIf="authService.currentUser$ | async as user; else guest">
+          <!-- Role badges (Illustrates standard structural *ngIf and custom directives) -->
+          <span class="badge bg-primary-custom px-3 py-2 rounded-pill d-none d-md-inline" *appIfRole="'CUSTOMER'">
+            <i class="fa fa-user me-1"></i>Kupac: {{ user.name }}
+          </span>
+          <span class="badge bg-warning text-dark px-3 py-2 rounded-pill d-none d-md-inline" *appIfRole="'PARTNER'">
+            <i class="fa fa-cutlery me-1"></i>Partner: {{ user.name }}
+          </span>
+          <span class="badge bg-danger px-3 py-2 rounded-pill d-none d-md-inline" *appIfRole="'ADMIN'">
+            <i class="fa fa-user-shield me-1"></i>Admin: {{ user.name }}
+          </span>
+          
+          <button class="btn btn-outline-danger btn-sm rounded-pill px-3" (click)="logout()">
+            <i class="fa fa-sign-out"></i> Odjavi se
+          </button>
+        </ng-container>
+        
+        <ng-template #guest>
+          <a class="btn btn-outline-secondary rounded-pill px-4" routerLink="/login" routerLinkActive="active">Prijavi se</a>
+          <a class="btn btn-primary-custom rounded-pill px-4" routerLink="/register" routerLinkActive="active">Registruj se</a>
+        </ng-template>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- Main Router Host Content -->
+<main class="py-4 py-md-5">
+  <div class="container">
+    <router-outlet></router-outlet>
+  </div>
+</main>
+
+<!-- Footer -->
+<footer class="bg-white border-top py-4 mt-auto">
+  <div class="container text-center text-muted">
+    <p class="mb-1">© 2026 <strong>Spasi Obrok (SaveMeal)</strong>. Sva prava zadržana.</p>
+    <small class="text-uppercase tracking-wider">Razvijeno u sklopu diplomskog/seminarskog rada za mikroservisne sisteme</small>
+  </div>
+</footer>

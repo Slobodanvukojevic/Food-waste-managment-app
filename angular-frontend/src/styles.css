@@ -1,0 +1,147 @@
+/* Global App Styles: Spasi Obrok (SaveMeal) */
+
+:root {
+  --primary-color: #2ec4b6;
+  --primary-dark: #0f9f90;
+  --secondary-color: #ff9f1c;
+  --dark-color: #1a202c;
+  --success-color: #2ec4b6;
+  --info-color: #3a86c8;
+  --font-family: 'Inter', sans-serif;
+}
+
+body {
+  font-family: var(--font-family);
+  color: #333333;
+  background-color: #f7fafc !important;
+  margin: 0;
+  padding: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700;
+  color: var(--dark-color);
+}
+
+.text-primary {
+  color: var(--primary-color) !important;
+}
+
+.bg-primary-custom {
+  background-color: var(--primary-color) !important;
+  color: white !important;
+}
+
+.btn-primary-custom {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+  color: white;
+  font-weight: 600;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-primary-custom:hover {
+  background-color: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(46, 196, 182, 0.25);
+}
+
+.btn-secondary-custom {
+  background-color: var(--secondary-color);
+  border-color: var(--secondary-color);
+  color: white;
+  font-weight: 600;
+  transition: all 0.2s ease-in-out;
+}
+
+.btn-secondary-custom:hover {
+  background-color: #e08500;
+  border-color: #e08500;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(255, 159, 28, 0.25);
+}
+
+/* Rounded Soft Cards */
+.card-custom {
+  border: none;
+  border-radius: 16px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+  overflow: hidden;
+}
+
+.card-custom:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+}
+
+/* Glassmorphism details */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Form Controls styling */
+.form-control-custom {
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+}
+
+.form-control-custom:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 3px rgba(46, 196, 182, 0.15);
+  outline: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+
+/* Navigation styling */
+.navbar-custom {
+  background-color: #ffffff !important;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+
+.navbar-brand-custom {
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--dark-color) !important;
+}
+
+.nav-link-custom {
+  font-weight: 600;
+  color: #4a5568 !important;
+  transition: all 0.2s;
+  padding: 8px 16px !important;
+  border-radius: 8px;
+}
+
+.nav-link-custom:hover {
+  color: var(--primary-color) !important;
+  background-color: #f0fdfa;
+}
+
+.nav-link-custom.active {
+  color: var(--primary-color) !important;
+  background-color: #ccfbf1;
+}

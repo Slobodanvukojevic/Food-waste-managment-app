@@ -1,0 +1,102 @@
+<div class="row mb-4">
+  <div class="col-12">
+    <h2 class="h3 fw-bold mb-1">Upravljanje Korisnicima 👥</h2>
+    <p class="text-muted">Pregled nivoa prava pristupa, ekoloških učinka i administrativna suspenzija naloga.</p>
+  </div>
+</div>
+
+<!-- Feedback Messages -->
+<div class="alert alert-success alert-dismissible fade show rounded-3" role="alert" *ngIf="successMessage">
+  <i class="fa fa-check-circle me-2"></i> {{ successMessage }}
+</div>
+
+<div *ngIf="loading" class="text-center my-5">
+  <div class="spinner-border text-primary" role="status"></div>
+</div>
+
+<div class="card card-custom border-0 shadow bg-white p-4" *ngIf="!loading">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Korisnik ID</th>
+          <th>Ime i prezime / Naziv</th>
+          <th>Email adresa</th>
+          <th>Uloga</th>
+          <th>Spašenih paketa</th>
+          <th>Status Naloga</th>
+          <th class="text-end">Administracija</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let u of users">
+          <td><strong class="text-secondary">#{{ u.id }}</strong></td>
+          <td>
+            <div class="d-flex align-items-center">
+              <span class="fs-4 me-2">👤</span>
+              <div>
+                <strong class="text-dark d-block">{{ u.name }}</strong>
+              </div>
+            </div>
+          </td>
+          <td><span class="small text-muted">{{ u.email }}</span></td>
+          <td>
+            <span class="badge rounded-pill px-3 py-1 text-uppercase text-dark" [ngClass]="{
+              'bg-success-subtle border border-success text-success': u.role === 'CUSTOMER',
+              'bg-warning-subtle border border-warning': u.role === 'PARTNER',
+              'bg-danger-subtle border border-danger text-danger': u.role === 'ADMIN'
+            }">
+              {{ u.role }}
+            </span>
+          </td>
+          <td>
+            <span class="fw-semibold text-dark">{{ u.savedBags }} paketa</span>
+          </td>
+          <td>
+            <span class="badge rounded-pill px-2 py-1" [ngClass]="u.status === 'ACTIVE' ? 'bg-success text-white' : 'bg-danger text-white'">
+              {{ u.status }}
+            </span>
+          </td>
+          <td class="text-end">
+            <!-- Promote / Demote triggers -->
+            <div class="btn-group me-2" role="group">
+              <button 
+                type="button" 
+                class="btn btn-sm btn-outline-secondary" 
+                (click)="changeUserRole(u.id, 'CUSTOMER')"
+                [disabled]="u.role === 'CUSTOMER'"
+                title="Postavi za Kupca">
+                Kupac
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-sm btn-outline-warning" 
+                (click)="changeUserRole(u.id, 'PARTNER')"
+                [disabled]="u.role === 'PARTNER'"
+                title="Postavi za Partnera">
+                Partner
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-sm btn-outline-danger" 
+                (click)="changeUserRole(u.id, 'ADMIN')"
+                [disabled]="u.role === 'ADMIN'"
+                title="Postavi za Administratora">
+                Admin
+              </button>
+            </div>
+
+            <!-- Block / Unblock trigger -->
+            <button 
+              class="btn btn-sm" 
+              [ngClass]="u.status === 'ACTIVE' ? 'btn-outline-danger' : 'btn-success text-white'"
+              (click)="toggleUserStatus(u.id)">
+              <i class="fa" [ngClass]="u.status === 'ACTIVE' ? 'fa-ban' : 'fa-check'"></i>
+              {{ u.status === 'ACTIVE' ? 'Suspenduj' : 'Aktiviraj' }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

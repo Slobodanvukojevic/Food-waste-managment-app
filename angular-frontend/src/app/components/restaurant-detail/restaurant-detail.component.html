@@ -1,0 +1,227 @@
+<!-- Back Button -->
+<div class="row mb-4">
+  <div class="col-12">
+    <a routerLink="/dashboard" class="btn btn-outline-secondary rounded-pill px-3">
+      <i class="fa fa-arrow-left me-1"></i> Nazad na istraživanje
+    </a>
+  </div>
+</div>
+
+<!-- Loader -->
+<div class="text-center py-5" *ngIf="loading">
+  <div class="spinner-border text-primary" role="status"></div>
+  <p class="text-muted mt-2 fw-semibold">Učitavanje podataka o objektu...</p>
+</div>
+
+<!-- Main Restaurant Details (Bootstrap - Topic 4) -->
+<div class="row g-4 mb-5" *ngIf="!loading && restaurant">
+  <div class="col-md-5">
+    <div class="card card-custom border-0 bg-white p-4 h-100 d-flex flex-column justify-content-center">
+      <span class="fs-1 d-block mb-3">
+        {{ restaurant.category === 'BAKERY' ? '🥐' :
+           restaurant.category === 'VEGAN' ? '🥗' :
+           restaurant.category === 'MEALS' ? '🍲' : '🍎' }}
+      </span>
+      <h2 class="fw-extrabold mb-2">{{ restaurant.name }}</h2>
+      
+      <p class="text-muted mb-3 d-flex align-items-center">
+        <i class="fa fa-map-marker text-primary me-2"></i> {{ restaurant.address }}
+      </p>
+
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <span class="badge bg-success rounded-pill px-3 py-2 fs-6">
+          <i class="fa fa-star me-1"></i> {{ restaurant.rating.toFixed(1) }} / 5.0
+        </span>
+        <span class="text-muted small">Preporučeno od strane zajednice</span>
+      </div>
+
+      <div class="p-3 bg-light rounded-3">
+        <h6 class="fw-bold text-dark mb-1"><i class="fa fa-clock-o me-2 text-primary"></i>Radno vreme preuzimanja</h6>
+        <p class="mb-0 text-muted small">Paketi se uglavnom preuzimaju na kraju radne smene (obično od 19:30 do 21:30).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Surprise Bags lists -->
+  <div class="col-md-7">
+    <h3 class="fw-bold mb-4 d-flex align-items-center">
+      <span class="me-2">🛍️</span> Dostupni Paketi Iznenađenja
+    </h3>
+
+    <!-- Loader for Bags -->
+    <div class="text-center py-4" *ngIf="loadingBags">
+      <div class="spinner-border text-primary" role="status"></div>
+    </div>
+
+    <!-- Surprise Bags loop -->
+    <div class="row g-4" *ngIf="!loadingBags">
+      <div class="col-12" *ngFor="let bag of surpriseBags">
+        <div class="card card-custom border-0 bg-white p-4 h-100 shadow-sm border-start border-5 border-success position-relative">
+          
+          <!-- Remaining stock badge -->
+          <span class="position-absolute top-0 end-0 m-3 badge bg-danger rounded-pill px-3 py-2" *ngIf="bag.quantity > 0">
+            Preostalo još: {{ bag.quantity }}
+          </span>
+          <span class="position-absolute top-0 end-0 m-3 badge bg-secondary rounded-pill px-3 py-2" *ngIf="bag.quantity === 0">
+            Rasprodato 🥯
+          </span>
+
+          <h4 class="fw-bold text-dark mb-2 mt-2">{{ bag.name }}</h4>
+          <p class="text-muted small mb-4 pr-5">{{ bag.description }}</p>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-auto pt-3 border-top">
+            <div class="d-flex align-items-center gap-3">
+              <!-- Old price -->
+              <span class="text-muted text-decoration-line-through fs-6">{{ bag.originalPrice }} RSD</span>
+              <!-- New price -->
+              <span class="text-success fw-extrabold fs-4">{{ bag.discountedPrice }} RSD</span>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-muted small me-2"><i class="fa fa-clock-o text-primary me-1"></i>Preuzimanje: {{ bag.pickupStartTime }} - {{ bag.pickupEndTime }}</span>
+              <button 
+                class="btn btn-primary-custom rounded-pill px-4" 
+                [disabled]="bag.quantity === 0"
+                (click)="openBookingModal(bag)"
+              >
+                Rezerviši obrok
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Empty state surprise bags -->
+      <div class="col-12 text-center py-5 bg-white rounded-4 shadow-sm" *ngIf="surpriseBags.length === 0">
+        <span class="fs-1 d-block mb-3">😋☕</span>
+        <h5 class="fw-bold text-muted">Trenutno nema aktivnih paketa</h5>
+        <p class="text-muted">Dođite malo kasnije ili pretražite druge obližnje restorane.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Booking Modal Backdrop (Topic 10, 11: Rendered conditionally) -->
+<div class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.5);" *ngIf="bookingBag">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 rounded-4 shadow-lg p-3">
+      
+      <!-- Close Header -->
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" *ngIf="!orderSuccess">Rezervacija Paketa 🌿</h5>
+        <h5 class="modal-title fw-bold text-success" *ngIf="orderSuccess">Rezervacija Uspešna! 🎉</h5>
+        <button type="button" class="btn-close" (click)="closeModal()"></button>
+      </div>
+
+      <!-- Checkout State -->
+      <div class="modal-body" *ngIf="!orderSuccess">
+        <h4 class="fw-bold text-dark mb-1">{{ bookingBag.name }}</h4>
+        <p class="text-muted small mb-4">{{ restaurant?.name }}</p>
+
+        <!-- Quantity Adjuster -->
+        <div class="mb-4 bg-light p-3 rounded-3 d-flex align-items-center justify-content-between">
+          <span class="fw-semibold">Količina:</span>
+          <div class="d-flex align-items-center gap-2">
+            <button 
+              class="btn btn-outline-secondary btn-sm rounded-circle px-2 py-1" 
+              [disabled]="bookingQuantity <= 1"
+              (click)="bookingQuantity = bookingQuantity - 1"
+            >
+              <i class="fa fa-minus"></i>
+            </button>
+            <strong class="fs-5 px-2">{{ bookingQuantity }}</strong>
+            <button 
+              class="btn btn-outline-secondary btn-sm rounded-circle px-2 py-1" 
+              [disabled]="bookingQuantity >= bookingBag.quantity"
+              (click)="bookingQuantity = bookingQuantity + 1"
+            >
+              <i class="fa fa-plus"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Promo Code section (Topic 13: Template binding) -->
+        <div class="mb-4">
+          <label for="promoInput" class="form-label fw-semibold small">Unesite promo kod (opciono):</label>
+          <div class="input-group">
+            <input 
+              type="text" 
+              id="promoInput" 
+              class="form-control form-control-custom rounded-start" 
+              placeholder="npr. WELCOMESM" 
+              [(ngModel)]="promoCode"
+              [disabled]="promoApplied"
+            />
+            <button 
+              class="btn btn-secondary-custom rounded-end" 
+              type="button" 
+              (click)="applyPromo()"
+              [disabled]="promoApplied || !promoCode"
+            >
+              Primeni
+            </button>
+          </div>
+          <!-- Promo success -->
+          <small class="text-success fw-bold d-block mt-1" *ngIf="promoApplied">
+            <i class="fa fa-check"></i> Promo kod prihvaćen! Popust 150 RSD.
+          </small>
+          <!-- Promo error -->
+          <small class="text-danger fw-bold d-block mt-1" *ngIf="promoError">
+            <i class="fa fa-times"></i> {{ promoError }}
+          </small>
+        </div>
+
+        <!-- Price breakdown -->
+        <div class="border-top pt-3 mb-4">
+          <div class="d-flex justify-content-between text-muted mb-1 small">
+            <span>Cena paketa:</span>
+            <span>{{ bookingBag.discountedPrice }} RSD x {{ bookingQuantity }}</span>
+          </div>
+          <div class="d-flex justify-content-between text-muted mb-1 small" *ngIf="promoApplied">
+            <span>Popust (WELCOMESM):</span>
+            <span class="text-danger">-150 RSD</span>
+          </div>
+          <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2 mt-2">
+            <span>Ukupno za plaćanje:</span>
+            <span class="text-success">{{ totalPrice }} RSD</span>
+          </div>
+        </div>
+
+        <div class="alert alert-danger rounded-3 small" role="alert" *ngIf="errorMessage">
+          <i class="fa fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+        </div>
+
+        <button 
+          class="btn btn-primary-custom rounded-pill w-100 py-2 fs-5" 
+          [disabled]="submittingOrder"
+          (click)="confirmOrder()"
+        >
+          <span *ngIf="submittingOrder" class="spinner-border spinner-border-sm me-2"></span>
+          Potvrdi Rezervaciju
+        </button>
+      </div>
+
+      <!-- Success State -->
+      <div class="modal-body text-center py-4" *ngIf="orderSuccess">
+        <span class="fs-1 d-block mb-3 text-success">🎉</span>
+        <h3 class="fw-bold text-success mb-2">Uspešno ste spasili obrok!</h3>
+        <p class="text-muted px-3">Vaš paket je rezervisan. Molimo pokažite ovaj kod partneru u restoranu prilikom preuzimanja.</p>
+        
+        <!-- Pickup code card -->
+        <div class="bg-success bg-opacity-10 p-4 rounded-4 my-4">
+          <h6 class="text-uppercase tracking-wider text-success mb-1 small fw-bold">Kod za preuzimanje</h6>
+          <h2 class="display-5 fw-extrabold text-success tracking-widest my-2">{{ orderSuccess.pickupCode }}</h2>
+          <span class="badge bg-success rounded-pill px-3 py-2"><i class="fa fa-clock-o me-1"></i>Preuzmite danas: {{ bookingBag.pickupStartTime }} - {{ bookingBag.pickupEndTime }}</span>
+        </div>
+
+        <p class="text-muted small">Takođe, možete pogledati istoriju svih vaših porudžbina na stranici "Moje Rezervacije".</p>
+
+        <button class="btn btn-primary-custom rounded-pill px-5 mt-3" (click)="closeModal()">
+          Zatvori
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>

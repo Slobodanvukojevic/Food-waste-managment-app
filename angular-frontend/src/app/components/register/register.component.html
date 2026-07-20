@@ -1,0 +1,148 @@
+<div class="row justify-content-center my-4 my-md-5">
+  <div class="col-md-7 col-lg-6">
+    <div class="card card-custom border-0 shadow-lg p-4 p-md-5 bg-white">
+      
+      <div class="text-center mb-4">
+        <h2 class="h3 fw-bold mb-1">Pridruži se pokretu 🌿</h2>
+        <p class="text-muted">Kreirajte nalog i započnite borbu protiv bacanja hrane</p>
+      </div>
+
+      <!-- Success & Error Messages -->
+      <div class="alert alert-success rounded-3" role="alert" *ngIf="successMessage">
+        <i class="fa fa-check-circle me-2"></i> {{ successMessage }}
+      </div>
+      <div class="alert alert-danger rounded-3" role="alert" *ngIf="errorMessage">
+        <i class="fa fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+      </div>
+
+      <!-- Template-driven Form: registerForm (Topic 13) -->
+      <form #registerForm="ngForm" (ngSubmit)="onRegisterSubmit(registerForm.valid)" novalidate>
+        
+        <!-- Full Name (Topic 13 & 14) -->
+        <div class="mb-3">
+          <label for="name" class="form-label fw-semibold">Ime i prezime / Naziv objekta</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0"><i class="fa fa-user text-muted"></i></span>
+            <input 
+              type="text" 
+              id="name" 
+              name="name" 
+              [(ngModel)]="registerModel.name" 
+              #nameInput="ngModel" 
+              required 
+              class="form-control form-control-custom border-start-0 bg-light" 
+              placeholder="npr. Pekara Klas ili Marko Marković"
+              [ngClass]="{ 'is-invalid': registerForm.submitted && nameInput.invalid }"
+            />
+            <!-- Validation Error (Topic 14) -->
+            <div *ngIf="registerForm.submitted && nameInput.invalid" class="invalid-feedback">
+              Ime je obavezno polje.
+            </div>
+          </div>
+        </div>
+
+        <!-- Email Address (Topic 13 & 14) -->
+        <div class="mb-3">
+          <label for="email" class="form-label fw-semibold">Email adresa</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0"><i class="fa fa-envelope text-muted"></i></span>
+            <input 
+              type="email" 
+              id="email" 
+              name="email" 
+              [(ngModel)]="registerModel.email" 
+              #emailInput="ngModel" 
+              required 
+              email 
+              class="form-control form-control-custom border-start-0 bg-light" 
+              placeholder="marko@email.com"
+              [ngClass]="{ 'is-invalid': registerForm.submitted && emailInput.invalid }"
+            />
+            <!-- Validation Error (Topic 14) -->
+            <div *ngIf="registerForm.submitted && emailInput.invalid" class="invalid-feedback">
+              <div *ngIf="emailInput.errors?.['required']">Email adresa je obavezna.</div>
+              <div *ngIf="emailInput.errors?.['email']">Molimo unesite validan format email adrese.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Password (Topic 13 & 14) -->
+        <div class="mb-3">
+          <label for="password" class="form-label fw-semibold">Lozinka</label>
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0"><i class="fa fa-lock text-muted"></i></span>
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              [(ngModel)]="registerModel.password" 
+              #passwordInput="ngModel" 
+              required 
+              minlength="6" 
+              class="form-control form-control-custom border-start-0 bg-light" 
+              placeholder="najmanje 6 karaktera"
+              [ngClass]="{ 'is-invalid': registerForm.submitted && passwordInput.invalid }"
+            />
+            <!-- Validation Error (Topic 14) -->
+            <div *ngIf="registerForm.submitted && passwordInput.invalid" class="invalid-feedback">
+              <div *ngIf="passwordInput.errors?.['required']">Lozinka je obavezna.</div>
+              <div *ngIf="passwordInput.errors?.['minlength']">Lozinka mora imati barem 6 karaktera.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Account Role (CUSTOMER or PARTNER) (Topic 13) -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold">Tip korisnika</label>
+          <div class="row g-3">
+            <div class="col-6">
+              <input 
+                type="radio" 
+                class="btn-check" 
+                name="role" 
+                id="roleCustomer" 
+                value="CUSTOMER" 
+                [(ngModel)]="registerModel.role" 
+                required
+              />
+              <label class="btn btn-outline-success w-100 rounded-3 py-3" for="roleCustomer">
+                <span class="fs-2 d-block mb-1">😋</span>
+                <strong>Želim da kupim</strong>
+                <small class="d-block text-muted">Spasite hranu i uštedite novac</small>
+              </label>
+            </div>
+            <div class="col-6">
+              <input 
+                type="radio" 
+                class="btn-check" 
+                name="role" 
+                id="rolePartner" 
+                value="PARTNER" 
+                [(ngModel)]="registerModel.role" 
+                required
+              />
+              <label class="btn btn-outline-warning w-100 rounded-3 py-3" for="rolePartner">
+                <span class="fs-2 d-block mb-1">🏪</span>
+                <strong>Želim da ponudim</strong>
+                <small class="d-block text-muted">Ponudite viškove hrane</small>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="d-grid gap-2 mb-3">
+          <button type="submit" [disabled]="loading" class="btn btn-primary-custom rounded-pill py-2 fs-5">
+            <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            Registruj se
+          </button>
+        </div>
+
+        <div class="text-center">
+          <p class="mb-0 text-muted">Već imate nalog? <a routerLink="/login" class="text-primary fw-bold text-decoration-none">Prijavite se ovde</a></p>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>

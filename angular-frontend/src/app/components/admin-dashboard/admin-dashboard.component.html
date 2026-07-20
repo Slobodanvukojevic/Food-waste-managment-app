@@ -1,0 +1,138 @@
+<div class="row mb-4">
+  <div class="col-12">
+    <h2 class="h3 fw-bold mb-1">Nadzor Sistema i Globalne Statistike 📊</h2>
+    <p class="text-muted">Centralizovani pregled mikroservisne mreže, ekoloških doprinosa i svih transakcija na platformi.</p>
+  </div>
+</div>
+
+<!-- Key Performance Indicators (KPIs) -->
+<div class="row g-4 mb-5">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-custom border-0 shadow-sm bg-white p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fs-1">🍃</span>
+        <span class="badge bg-success-subtle text-success rounded-pill px-3 py-1 fw-bold small">Ekološki uticaj</span>
+      </div>
+      <h3 class="h2 fw-bold text-dark mb-1">{{ totalCo2Saved | co2Format:1 }}</h3>
+      <span class="text-muted small">Sprečena CO2 emisija</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-custom border-0 shadow-sm bg-white p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fs-1">🎁</span>
+        <span class="badge bg-primary-subtle text-primary rounded-pill px-3 py-1 fw-bold small">Ukupan volumen</span>
+      </div>
+      <h3 class="h2 fw-bold text-dark mb-1">{{ totalMealsSaved }}</h3>
+      <span class="text-muted small">Spašenih obroka (ukupno)</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-custom border-0 shadow-sm bg-white p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fs-1">🏢</span>
+        <span class="badge bg-warning-subtle text-warning rounded-pill px-3 py-1 fw-bold small text-dark">Partneri</span>
+      </div>
+      <h3 class="h2 fw-bold text-dark mb-1">{{ restaurantsCount }}</h3>
+      <span class="text-muted small">Registrovanih restorana</span>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-lg-3">
+    <div class="card card-custom border-0 shadow-sm bg-white p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="fs-1">🛍️</span>
+        <span class="badge bg-info-subtle text-info rounded-pill px-3 py-1 fw-bold small">Ponuda</span>
+      </div>
+      <h3 class="h2 fw-bold text-dark mb-1">{{ bagsCount }}</h3>
+      <span class="text-muted small">Aktivnih paketa u ponudi</span>
+    </div>
+  </div>
+</div>
+
+<!-- Transactions Audit Log -->
+<div class="card card-custom border-0 shadow bg-white p-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <h3 class="h5 fw-bold mb-0">
+      <i class="fa fa-list-alt text-primary me-2"></i> Revizija i praćenje rezervacija (Audit Log)
+    </h3>
+    
+    <!-- Status Filter -->
+    <div class="d-flex gap-2">
+      <select class="form-select rounded-pill px-4" [(ngModel)]="selectedStatus" (change)="applyFilter()">
+        <option value="ALL">Svi statusi</option>
+        <option value="PENDING">Pending (Rezervisano)</option>
+        <option value="COMPLETED">Completed (Preuzeto)</option>
+        <option value="CANCELLED">Cancelled (Otkazano)</option>
+      </select>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="text-center my-4">
+    <div class="spinner-border text-primary" role="status"></div>
+  </div>
+
+  <div class="table-responsive" *ngIf="!loading && filteredOrders.length > 0">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr class="small text-uppercase">
+          <th>ID Rezervacije</th>
+          <th>Vreme</th>
+          <th>Korisnik ID</th>
+          <th>Partner / Restoran</th>
+          <th>Paket iznenađenja</th>
+          <th>Količina</th>
+          <th>Cena</th>
+          <th>Status</th>
+          <th class="text-end">Admin Akcije</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of filteredOrders">
+          <td><strong class="text-secondary">#{{ o.id }}</strong></td>
+          <td><span class="small text-muted">{{ o.orderTime | date:'dd.MM.yyyy HH:mm' }}</span></td>
+          <td><span class="badge bg-light text-dark">User #{{ o.userId }}</span></td>
+          <td><strong>{{ o.restaurantName || 'Partner Restoran' }}</strong></td>
+          <td>{{ o.surpriseBagName }}</td>
+          <td>{{ o.quantity }}x</td>
+          <td class="fw-bold text-primary">{{ o.totalPrice }} RSD</td>
+          <td>
+            <span class="badge rounded-pill px-2 py-1" [ngClass]="{
+              'bg-warning-subtle text-warning border border-warning': o.status === 'PENDING',
+              'bg-success-subtle text-success border border-success': o.status === 'COMPLETED',
+              'bg-danger-subtle text-danger border border-danger': o.status === 'CANCELLED'
+            }">
+              {{ o.status }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="btn-group" role="group">
+              <button 
+                *ngIf="o.status === 'PENDING'"
+                type="button" 
+                class="btn btn-sm btn-outline-success" 
+                (click)="updateOrderStatus(o.id, 'COMPLETED')" 
+                title="Označi kao preuzeto">
+                <i class="fa fa-check"></i>
+              </button>
+              <button 
+                *ngIf="o.status === 'PENDING'"
+                type="button" 
+                class="btn btn-sm btn-outline-danger" 
+                (click)="updateOrderStatus(o.id, 'CANCELLED')"
+                title="Otkaži rezervaciju">
+                <i class="fa fa-times"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="text-center my-4 py-4" *ngIf="!loading && filteredOrders.length === 0">
+    <p class="text-muted mb-0">Nema pronađenih transakcija za odabrani filter.</p>
+  </div>
+</div>

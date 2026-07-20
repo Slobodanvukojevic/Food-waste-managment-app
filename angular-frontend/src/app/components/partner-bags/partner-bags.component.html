@@ -1,0 +1,153 @@
+<div class="row mb-4">
+  <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-3">
+    <div>
+      <h2 class="h3 fw-bold mb-1">Upravljanje Paketima Iznenađenja 🥐</h2>
+      <p class="text-muted mb-0">Kreirajte, menjajte i pratite preostale količine viškova hrane za restoran: <strong>{{ restaurant?.name || 'Pekara Klas' }}</strong></p>
+    </div>
+    <button class="btn btn-primary-custom rounded-pill px-4 py-2 d-flex align-items-center shadow" (click)="openAddForm()">
+      <i class="fa fa-plus me-2"></i> Kreiraj Novi Paket
+    </button>
+  </div>
+</div>
+
+<!-- Messages -->
+<div class="alert alert-success alert-dismissible fade show rounded-3" role="alert" *ngIf="successMessage">
+  <i class="fa fa-check-circle me-2"></i> {{ successMessage }}
+</div>
+<div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert" *ngIf="errorMessage">
+  <i class="fa fa-exclamation-triangle me-2"></i> {{ errorMessage }}
+</div>
+
+<!-- Form Container (Shows inline or as card depending on button clicked) -->
+<div class="card card-custom border-0 shadow mb-4 bg-white p-4" *ngIf="showForm">
+  <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-4">
+    <h3 class="h5 fw-bold mb-0 text-primary">
+      <i class="fa" [ngClass]="isEditing ? 'fa-edit' : 'fa-plus-circle'"></i> 
+      {{ isEditing ? 'Izmeni Paket Iznenađenja' : 'Kreiraj Novi Paket Iznenađenja' }}
+    </h3>
+    <button type="button" class="btn-close" (click)="closeForm()"></button>
+  </div>
+
+  <form (ngSubmit)="onSubmit()">
+    <div class="row g-3">
+      <!-- Title -->
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">Naziv paketa <span class="text-danger">*</span></label>
+        <input type="text" class="form-control bg-light" [(ngModel)]="bagModel.name" name="name" placeholder="npr. Slani doručak paket" required />
+      </div>
+
+      <!-- Quantity -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Preostala količina <span class="text-danger">*</span></label>
+        <input type="number" class="form-control bg-light" [(ngModel)]="bagModel.quantity" name="quantity" min="0" required />
+      </div>
+
+      <!-- Category (Inherited from restaurant) -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Kategorija lokala</label>
+        <input type="text" class="form-control bg-light" [value]="restaurant?.category || 'BAKERY'" disabled />
+      </div>
+
+      <!-- Description -->
+      <div class="col-12">
+        <label class="form-label fw-semibold">Opis i sadržaj paketa <span class="text-danger">*</span></label>
+        <textarea class="form-control bg-light" rows="3" [(ngModel)]="bagModel.description" name="description" placeholder="Opišite šta se sve može naći u paketu (npr. kifle, pite, štrudle preostale na kraju smene)..." required></textarea>
+      </div>
+
+      <!-- Original Price -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Regularna cena (RSD) <span class="text-danger">*</span></label>
+        <input type="number" class="form-control bg-light" [(ngModel)]="bagModel.originalPrice" name="originalPrice" min="1" required />
+      </div>
+
+      <!-- Discounted Price -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Snižena cena (RSD) <span class="text-danger">*</span></label>
+        <input type="number" class="form-control bg-light" [(ngModel)]="bagModel.discountedPrice" name="discountedPrice" min="1" required />
+      </div>
+
+      <!-- Pickup start -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Preuzimanje od <span class="text-danger">*</span></label>
+        <input type="time" class="form-control bg-light" [(ngModel)]="bagModel.pickupStartTime" name="pickupStartTime" required />
+      </div>
+
+      <!-- Pickup end -->
+      <div class="col-md-3">
+        <label class="form-label fw-semibold">Preuzimanje do <span class="text-danger">*</span></label>
+        <input type="time" class="form-control bg-light" [(ngModel)]="bagModel.pickupEndTime" name="pickupEndTime" required />
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeForm()">Odustani</button>
+      <button type="submit" class="btn btn-primary-custom rounded-pill px-4">Sačuvaj Paket</button>
+    </div>
+  </form>
+</div>
+
+<!-- List of Bags -->
+<div *ngIf="loading" class="text-center my-5">
+  <div class="spinner-border text-primary" role="status">
+    <span class="visually-hidden">Učitavanje...</span>
+  </div>
+</div>
+
+<div class="row g-4" *ngIf="!loading">
+  <!-- No bags state -->
+  <div class="col-12 text-center my-5 py-5" *ngIf="bags.length === 0">
+    <span class="fs-1 d-block mb-3">🥪</span>
+    <h4 class="fw-bold">Nemate aktivnih paketa</h4>
+    <p class="text-muted">Počnite tako što ćete kreirati svoj prvi paket iznenađenja klikom na dugme iznad.</p>
+  </div>
+
+  <!-- Active Bags Grid -->
+  <div class="col-md-6 col-lg-4" *ngFor="let bag of bags">
+    <div class="card card-custom border-0 shadow-sm bg-white h-100 p-4 position-relative d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill small fw-bold">
+            <i class="fa fa-cubes me-1"></i> Preostalo: {{ bag.quantity }}
+          </span>
+          <div class="dropdown">
+            <button class="btn btn-link text-muted p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fa fa-ellipsis-v fs-5"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end border-0 shadow">
+              <li><button class="dropdown-item py-2" (click)="openEditForm(bag)"><i class="fa fa-edit text-primary me-2"></i> Izmeni</button></li>
+              <li><button class="dropdown-item py-2 text-danger" (click)="deleteBag(bag.id)"><i class="fa fa-trash me-2"></i> Obriši</button></li>
+            </ul>
+          </div>
+        </div>
+
+        <h4 class="fw-bold text-dark mb-2">{{ bag.name }}</h4>
+        <p class="text-muted small mb-3 description-truncate">{{ bag.description }}</p>
+
+        <!-- Times & Prices -->
+        <div class="bg-light rounded-3 p-3 mb-3">
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted small">Preuzimanje:</span>
+            <span class="fw-semibold text-dark small"><i class="fa fa-clock-o text-primary me-1"></i> {{ bag.pickupStartTime }} - {{ bag.pickupEndTime }}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Cena paketa:</span>
+            <div>
+              <span class="text-muted text-decoration-line-through me-2 small">{{ bag.originalPrice }} RSD</span>
+              <span class="text-primary fw-bold">{{ bag.discountedPrice }} RSD</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="d-flex gap-2 border-top pt-3 mt-auto">
+        <button class="btn btn-sm btn-outline-primary rounded-pill flex-grow-1" (click)="openEditForm(bag)">
+          <i class="fa fa-pencil me-1"></i> Izmeni
+        </button>
+        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" (click)="deleteBag(bag.id)">
+          <i class="fa fa-trash"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

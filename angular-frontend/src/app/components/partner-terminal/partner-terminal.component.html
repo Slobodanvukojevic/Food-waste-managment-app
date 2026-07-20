@@ -1,0 +1,104 @@
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="card card-custom border-0 shadow-lg p-4 bg-white text-center mb-4">
+      
+      <div class="mb-4">
+        <span class="fs-1">⚡</span>
+        <h2 class="h3 fw-bold mb-1 mt-2">Terminal za Verifikaciju</h2>
+        <p class="text-muted">Unesite 6-cifreni kod kupca kako biste potvrdili preuzimanje paketa hrane</p>
+      </div>
+
+      <!-- Messages -->
+      <div class="alert alert-success rounded-3 text-start" role="alert" *ngIf="successMessage">
+        <div class="d-flex">
+          <i class="fa fa-check-circle fs-4 me-3 mt-1"></i>
+          <div>
+            <h5 class="fw-bold mb-1">Uspešno preuzeto! 🌿</h5>
+            <p class="mb-0">{{ successMessage }}</p>
+            <div class="mt-2 text-dark small" *ngIf="verifiedOrder">
+              <strong>Količina:</strong> {{ verifiedOrder.quantity }}x | <strong>Ukupno naplaćeno:</strong> {{ verifiedOrder.totalPrice }} RSD
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert alert-danger rounded-3 text-start" role="alert" *ngIf="errorMessage">
+        <div class="d-flex">
+          <i class="fa fa-exclamation-triangle fs-4 me-3 mt-1"></i>
+          <div>
+            <h5 class="fw-bold mb-1">Verifikacija neuspešna</h5>
+            <p class="mb-0">{{ errorMessage }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form (ngSubmit)="onVerifyCode()" class="my-3">
+        <div class="mb-4">
+          <input 
+            type="text" 
+            class="form-control form-control-lg text-center fw-bold fs-3 letter-spacing-wide border-2 bg-light rounded-3 py-3" 
+            [(ngModel)]="pickupCode" 
+            name="pickupCode"
+            placeholder="NPR. CO782A" 
+            maxlength="8" 
+            autocomplete="off"
+            style="letter-spacing: 0.35rem; text-transform: uppercase;"
+          />
+        </div>
+
+        <button type="submit" class="btn btn-primary-custom w-100 rounded-pill py-3 fs-5 shadow" [disabled]="loading">
+          <span *ngIf="loading" class="spinner-border spinner-border-sm me-2" role="status"></span>
+          <i class="fa fa-qrcode me-2" *ngIf="!loading"></i> Potvrdi i Razduži Paket
+        </button>
+      </form>
+
+      <!-- Testing tip -->
+      <div class="bg-light rounded-3 p-3 text-start mt-3 border">
+        <span class="small fw-bold text-dark d-block mb-1"><i class="fa fa-info-circle text-primary me-1"></i> Savet za odbranu:</span>
+        <span class="small text-muted">Možete ukucati kod <strong>XJ92FA</strong> (koji je unapred pripremljen kao aktivan rezervisan kod) da biste demonstrirali proces profesoru!</span>
+      </div>
+
+    </div>
+
+    <!-- Recent Pickups -->
+    <div class="card card-custom border-0 shadow bg-white p-4">
+      <h3 class="h5 fw-bold mb-3 d-flex align-items-center">
+        <i class="fa fa-history text-primary me-2"></i> Poslednja preuzimanja danas
+      </h3>
+
+      <div class="table-responsive" *ngIf="recentCollections.length > 0; else noRecent">
+        <table class="table table-hover table-borderless align-middle mb-0">
+          <thead>
+            <tr class="text-muted small border-bottom">
+              <th scope="col">Vreme</th>
+              <th scope="col">Paket</th>
+              <th scope="col" class="text-end">Cena</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let ord of recentCollections">
+              <td>
+                <span class="small text-muted d-block">{{ ord.pickupTime || ord.orderTime | date:'HH:mm' }}</span>
+              </td>
+              <td>
+                <strong class="text-dark d-block small">{{ ord.surpriseBagName }}</strong>
+                <span class="badge bg-success-subtle text-success py-1 px-2 rounded-pill super-small" style="font-size: 0.7rem;">
+                  Kod: {{ ord.pickupCode }}
+                </span>
+              </td>
+              <td class="text-end fw-semibold text-primary small">
+                {{ ord.totalPrice }} RSD
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #noRecent>
+        <p class="text-muted mb-0 small text-center my-3">Danas još uvek nije bilo preuzetih paketa.</p>
+      </ng-template>
+    </div>
+
+  </div>
+</div>
