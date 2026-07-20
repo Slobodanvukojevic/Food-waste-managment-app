@@ -29,7 +29,8 @@ export class AdminRestaurantsComponent implements OnInit {
       address: '',
       latitude: 44.8154,
       longitude: 20.4607,
-      category: 'BAKERY' as 'BAKERY' | 'VEGAN' | 'MEALS' | 'MARKET'
+      category: 'BAKERY' as 'BAKERY' | 'VEGAN' | 'MEALS' | 'MARKET',
+      rating: 5.0
     };
   }
 
