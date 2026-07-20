@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Solidna eko-zelena osnova -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Gornji svetlo-zeleni talas za dubinu -->
+    <path
+        android:fillColor="#388E3C"
+        android:pathData="M0,0 C30,30 60,10 108,45 L108,0 Z" />
+    <!-- Donji tamno-zeleni talas za kontrast -->
+    <path
+        android:fillColor="#1B5E20"
+        android:pathData="M0,108 C40,80 75,95 108,65 L108,108 Z" />
+</vector>
