@@ -61,6 +61,7 @@ public class AuthService {
                 .email(savedUser.getEmail())
                 .fullName(savedUser.getFullName())
                 .role(savedUser.getRole().name())
+                .userId(savedUser.getId())
                 .build();
     }
 
@@ -78,6 +79,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .fullName(user.getFullName())
                 .role(user.getRole().name())
+                .userId(user.getId())
                 .build();
     }
 
