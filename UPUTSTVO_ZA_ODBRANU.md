@@ -2,7 +2,7 @@
 
 Ovaj dokument je kreiran specijalno za tebe kako bi mogao sa **100% sigurnosti, razumevanja i autoriteta** da objasniš ceo projekat profesoru i komisiji na odbrani diplomskog ili seminarskog rada.
 
-Pošto je klijentski (Android) deo uklonjen, tvoj rad se sada fokusira na **naprednu backend arhitekturu – mikroservise**. Komisija i profesori izuzetno cene mikroservise jer oni predstavljaju **zlatni standard moderne softverske industrije** za sisteme koji moraju biti visoko skalabilni, otporni na greške i modularni.
+Projekat sadrži i **nativnu Android aplikaciju** razvijenu u modernom Jetpack Compose-u, kao i naprednu **backend arhitekturu – mikroservise** za šta klijentski deo ima punu podršku. Komisija i profesori izuzetno cene mikroservise jer oni predstavljaju **zlatni standard moderne softverske industrije** za sisteme koji moraju biti visoko skalabilni, otporni na greške i modularni.
 
 ---
 
