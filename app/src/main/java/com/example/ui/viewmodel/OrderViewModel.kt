@@ -8,9 +8,16 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 class OrderViewModel(private val repository: OrderRepository) : ViewModel() {
-
     private val _userId = MutableStateFlow(999L) // Default user ID for active session
     val userId: StateFlow<Long> = _userId.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            userId.collectLatest { id ->
+                repository.syncOrders(id)
+            }
+        }
+    }
 
     fun setUserId(id: Long) {
         _userId.value = id
@@ -52,7 +59,7 @@ class OrderViewModel(private val repository: OrderRepository) : ViewModel() {
                     _lastBookedOrder.value = order
                     _bookingSuccessEvent.emit(order)
                 } else {
-                    _bookingError.value = "Nema dovoljno slobodnih paketa na zalihama."
+                    _bookingError.value = "Nema dovoljno slobodnih paketa na zalihama (ili greška sa serverom)."
                 }
             } catch (e: Exception) {
                 _bookingError.value = e.localizedMessage ?: "Greška prilikom rezervacije."
