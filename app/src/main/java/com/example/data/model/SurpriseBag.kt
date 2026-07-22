@@ -1,8 +1,10 @@
 package com.example.data.model
 
 import androidx.room.Entity
+import com.squareup.moshi.JsonClass
 import androidx.room.PrimaryKey
 
+@JsonClass(generateAdapter = true)
 @Entity(tableName = "surprise_bags")
 data class SurpriseBag(
     @PrimaryKey val id: Long,
