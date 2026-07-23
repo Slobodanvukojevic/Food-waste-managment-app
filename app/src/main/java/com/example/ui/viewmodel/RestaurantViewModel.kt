@@ -12,6 +12,30 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalCoroutinesApi::class)
 class RestaurantViewModel(private val repository: RestaurantRepository) : ViewModel() {
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    fun refresh() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            _errorMessage.value = null
+            try {
+                repository.sync()
+            } catch (e: Exception) {
+                _errorMessage.value = "Greška pri osvežavanju: ${e.localizedMessage}"
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+    
+    fun clearError() {
+        _errorMessage.value = null
+    }
+
     private val _shakeTrigger = MutableSharedFlow<Unit>(replay = 0)
     val shakeTrigger: SharedFlow<Unit> = _shakeTrigger.asSharedFlow()
 

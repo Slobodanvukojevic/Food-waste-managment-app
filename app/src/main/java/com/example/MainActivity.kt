@@ -41,6 +41,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        com.example.util.ServerConfig.init(this)
 
         // Initialize local database and repositories safely
         database = AppDatabase.getDatabase(this)

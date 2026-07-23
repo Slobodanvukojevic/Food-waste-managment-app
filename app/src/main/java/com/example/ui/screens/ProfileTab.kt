@@ -63,15 +63,60 @@ fun ProfileTab(userViewModel: UserViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Top
     ) {
-        Text(
-            text = "Moj Profil",
-            fontSize = 26.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .align(Alignment.Start)
-                .padding(bottom = 16.dp)
-        )
+        var showServerDialog by remember { mutableStateOf(false) }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Moj Profil",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            IconButton(onClick = { showServerDialog = true }) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Server Settings",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        if (showServerDialog) {
+            var ipInput by remember { mutableStateOf(com.example.util.ServerConfig.currentIp) }
+            AlertDialog(
+                onDismissRequest = { showServerDialog = false },
+                title = { Text("Podešavanje Servera (Ispit)") },
+                text = {
+                    Column {
+                        Text("Unesite IPv4 adresu laptopa kada koristite fizički telefon i hotspot.", fontSize = 14.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = ipInput,
+                            onValueChange = { ipInput = it },
+                            label = { Text("IP Adresa (npr. 192.168.43.50)") },
+                            singleLine = true
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        com.example.util.ServerConfig.saveIp(context, ipInput)
+                        showServerDialog = false
+                    }) {
+                        Text("Sačuvaj")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showServerDialog = false }) {
+                        Text("Odustani")
+                    }
+                }
+            )
+        }
 
         if (currentUser != null) {
             // LOGGED IN USER PROFILE

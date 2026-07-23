@@ -15,6 +15,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -27,6 +32,7 @@ import com.example.ui.viewmodel.OrderViewModel
 import com.example.ui.viewmodel.RestaurantViewModel
 import com.example.ui.viewmodel.UserViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchTab(
     restaurantViewModel: RestaurantViewModel,
@@ -47,6 +53,19 @@ fun SearchTab(
     val selectedRestaurantId by restaurantViewModel.selectedRestaurantId.collectAsStateWithLifecycle()
     val selectedRestaurant by restaurantViewModel.selectedRestaurant.collectAsStateWithLifecycle()
     val selectedRestaurantBags by restaurantViewModel.selectedRestaurantBags.collectAsStateWithLifecycle()
+    val isRefreshing by restaurantViewModel.isRefreshing.collectAsStateWithLifecycle()
+    val errorMessage by restaurantViewModel.errorMessage.collectAsStateWithLifecycle()
+    
+    val context = LocalContext.current
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null) {
+            Toast.makeText(context, errorMessage, Toast.LENGTH_LONG).show()
+            restaurantViewModel.clearError()
+        }
+    }
+    
+
+
 
     val lastBookedOrder by orderViewModel.lastBookedOrder.collectAsStateWithLifecycle()
 
@@ -67,6 +86,11 @@ fun SearchTab(
             onReserve = { bag -> showBookingSheet = bag }
         )
     } else {
+        PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = { restaurantViewModel.refresh() },
+        modifier = Modifier.fillMaxSize()
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             Row(
@@ -199,7 +223,7 @@ fun SearchTab(
             }
         }
     }
-
+}
     // Reservation bottom sheet summary
     showBookingSheet?.let { bag ->
         BookingBottomSheet(
