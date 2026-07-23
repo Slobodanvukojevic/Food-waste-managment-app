@@ -12,25 +12,114 @@ import kotlin.math.*
 
 class RestaurantRepository(private val restaurantDao: RestaurantDao) {
 
+    suspend fun checkAndSeedIfEmpty() {
+        withContext(Dispatchers.IO) {
+            val count = restaurantDao.getRestaurantCount()
+            if (count == 0) {
+                val seedRestaurants = listOf(
+                    Restaurant(
+                        id = 1L,
+                        name = "Pekara Violeta",
+                        address = "Zmaj Jovina 12, Novi Sad",
+                        category = "PEKARA",
+                        description = "Sveža peciva, hleb i kolači pred kraj radnog vremena.",
+                        latitude = 45.2530,
+                        longitude = 19.8420,
+                        rating = 4.8,
+                        imageUrl = "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=600&q=80"
+                    ),
+                    Restaurant(
+                        id = 2L,
+                        name = "Picerija Ciao",
+                        address = "Bulevar oslobođenja 45, Novi Sad",
+                        category = "RESTORAN",
+                        description = "Ukusne italijanske pice i testenine spremljene sa ljubavlju.",
+                        latitude = 45.2580,
+                        longitude = 19.8490,
+                        rating = 4.6,
+                        imageUrl = "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=600&q=80"
+                    ),
+                    Restaurant(
+                        id = 3L,
+                        name = "Zdravo & Ukusno Market",
+                        address = "Futoška 10, Novi Sad",
+                        category = "MARKET",
+                        description = "Organsko voće, povrće i domaći mlječni proizvodi.",
+                        latitude = 45.2510,
+                        longitude = 19.8390,
+                        rating = 4.9,
+                        imageUrl = "https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
+                    )
+                )
+                restaurantDao.insertRestaurants(seedRestaurants)
+
+                val seedBags = listOf(
+                    SurpriseBag(
+                        id = 101L,
+                        restaurantId = 1L,
+                        restaurantName = "Pekara Violeta",
+                        name = "Slatko-slani miks peciva",
+                        description = "Paket od 3-4 sveža lisnata peciva i hleba sa semenkama.",
+                        originalPrice = 850.0,
+                        discountedPrice = 350.0,
+                        quantityAvailable = 5,
+                        pickupStartTime = "19:00",
+                        pickupEndTime = "21:00",
+                        status = "AVAILABLE"
+                    ),
+                    SurpriseBag(
+                        id = 102L,
+                        restaurantId = 2L,
+                        restaurantName = "Picerija Ciao",
+                        name = "Porodični Pica Paket",
+                        description = "Dva velika parčeta pice dana i dezert sorpresa.",
+                        originalPrice = 1200.0,
+                        discountedPrice = 450.0,
+                        quantityAvailable = 3,
+                        pickupStartTime = "21:30",
+                        pickupEndTime = "22:30",
+                        status = "AVAILABLE"
+                    ),
+                    SurpriseBag(
+                        id = 103L,
+                        restaurantId = 3L,
+                        restaurantName = "Zdravo & Ukusno Market",
+                        name = "Sveže organsko voće & smoothie paket",
+                        description = "Korpa sezonskog voća pred kraj dana idealna za smutije.",
+                        originalPrice = 750.0,
+                        discountedPrice = 290.0,
+                        quantityAvailable = 4,
+                        pickupStartTime = "18:00",
+                        pickupEndTime = "20:00",
+                        status = "AVAILABLE"
+                    )
+                )
+                restaurantDao.insertBags(seedBags)
+            }
+        }
+    }
+
     suspend fun sync() {
         withContext(Dispatchers.IO) {
+            checkAndSeedIfEmpty()
             try {
                 // Fetch from network
                 val remoteRestaurants = com.example.data.network.ApiClient.apiService.getRestaurants()
-                // Update local Room database with fresh data
-                restaurantDao.insertRestaurants(remoteRestaurants)
-                
-                // Fetch surprise bags for each restaurant and update DB
-                remoteRestaurants.forEach { restaurant ->
-                    try {
-                        val bags = com.example.data.network.ApiClient.apiService.getSurpriseBagsForRestaurant(restaurant.id)
-                        restaurantDao.insertBags(bags)
-                    } catch (e: Exception) {
-                        android.util.Log.e("RestaurantRepository", "Failed to fetch bags for ${restaurant.name}", e)
+                if (remoteRestaurants.isNotEmpty()) {
+                    restaurantDao.insertRestaurants(remoteRestaurants)
+                    remoteRestaurants.forEach { restaurant ->
+                        try {
+                            val bags = com.example.data.network.ApiClient.apiService.getSurpriseBagsForRestaurant(restaurant.id)
+                            if (bags.isNotEmpty()) {
+                                restaurantDao.insertBags(bags)
+                            }
+                        } catch (e: Exception) {
+                            android.util.Log.e("RestaurantRepository", "Failed to fetch bags for ${restaurant.name}", e)
+                        }
                     }
                 }
             } catch (e: Exception) {
-                // Ignore network errors, fallback to local DB (Offline First approach)
+                // Offline fallback to Room DB
                 android.util.Log.e("RestaurantRepository", "Network sync failed, using local data", e)
             }
         }
@@ -47,10 +136,10 @@ class RestaurantRepository(private val restaurantDao: RestaurantDao) {
         category: String? = null,
         query: String = ""
     ): Flow<List<Restaurant>> = flow {
-        // Trigger sync
-        sync()
+        // Seed if empty
+        checkAndSeedIfEmpty()
 
-        // Fetch from local Room DB
+        // Fetch from local Room DB immediately
         restaurantDao.getAllRestaurants().collect { localList ->
             val processed = localList.map { r ->
                 val dist = calculateDistance(userLat, userLng, r.latitude, r.longitude)

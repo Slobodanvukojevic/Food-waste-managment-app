@@ -13,6 +13,9 @@ interface RestaurantDao {
     @Query("SELECT * FROM restaurants")
     fun getAllRestaurants(): Flow<List<Restaurant>>
 
+    @Query("SELECT COUNT(*) FROM restaurants")
+    suspend fun getRestaurantCount(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertRestaurants(restaurants: List<Restaurant>)
 

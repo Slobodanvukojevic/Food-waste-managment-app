@@ -17,7 +17,7 @@ local.properties
 .env
 debug.keystore
 
-# AI Studio specifični fajlovi i eksporti
+# Privremeni i build fajlovi
 metadata.json
 debug.keystore.base64
 .build-outputs/

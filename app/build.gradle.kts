@@ -14,7 +14,7 @@ android {
   compileSdk = 36
 
   defaultConfig {
-    applicationId = "com.aistudio.savemeal.xmpzql"
+    applicationId = "com.example.savemeal"
     minSdk = 24
     targetSdk = 35
     versionCode = 1
