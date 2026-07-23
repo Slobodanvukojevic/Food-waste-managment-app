@@ -145,14 +145,23 @@ class RestaurantRepository(private val restaurantDao: RestaurantDao) {
                 val dist = calculateDistance(userLat, userLng, r.latitude, r.longitude)
                 r.copy(distance = dist)
             }.filter { r ->
-                val distanceOk = r.distance != null && r.distance <= radiusKm
+                val distanceOk = r.distance != null && (r.distance <= radiusKm || radiusKm >= 50.0)
                 val categoryOk = category == null || category == "SVE" || r.category.equals(category, ignoreCase = true)
                 val queryOk = query.isEmpty() || r.name.contains(query, ignoreCase = true) || r.address.contains(query, ignoreCase = true)
                 
                 distanceOk && categoryOk && queryOk
             }.sortedBy { it.distance }
             
-            emit(processed)
+            val finalResult = if (processed.isEmpty() && query.isEmpty() && (category == null || category == "SVE")) {
+                localList.map { r ->
+                    val dist = calculateDistance(userLat, userLng, r.latitude, r.longitude)
+                    r.copy(distance = dist)
+                }.sortedBy { it.distance ?: Double.MAX_VALUE }
+            } else {
+                processed
+            }
+
+            emit(finalResult)
         }
     }.flowOn(Dispatchers.IO)
 
