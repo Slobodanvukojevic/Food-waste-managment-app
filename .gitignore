@@ -18,6 +18,5 @@ local.properties
 debug.keystore
 
 # Privremeni i build fajlovi
-metadata.json
 debug.keystore.base64
 .build-outputs/

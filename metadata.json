@@ -1,0 +1,6 @@
+{
+  "name": "SaveMeal",
+  "description": "Aplikacija za smanjenje otpada od hrane i rezervaciju paketa iz restorana.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
