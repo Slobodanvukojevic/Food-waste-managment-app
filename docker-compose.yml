@@ -9,10 +9,11 @@ services:
     networks:
       - savemeal-network
     healthcheck:
-      test: ["CMD-SHELL", "timeout 5s sh -c 'exec 3<>/dev/tcp/127.0.0.1/8761' || exit 1"]
+      test: ["CMD-SHELL", "timeout 5s bash -c 'exec 3<>/dev/tcp/127.0.0.1/8761' || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 20s
 
   config-server:
     build:
@@ -29,10 +30,11 @@ services:
     networks:
       - savemeal-network
     healthcheck:
-      test: ["CMD-SHELL", "timeout 5s sh -c 'exec 3<>/dev/tcp/127.0.0.1/8888' || exit 1"]
+      test: ["CMD-SHELL", "timeout 5s bash -c 'exec 3<>/dev/tcp/127.0.0.1/8888' || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 10
+      start_period: 20s
 
   api-gateway:
     build:
