@@ -22,6 +22,7 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     manifestPlaceholders["MAPS_API_KEY"] = "mock_key"
+    buildConfigField("String", "APPLICATION_ID", "\"com.example.savemeal\"")
   }
 
   signingConfigs {
